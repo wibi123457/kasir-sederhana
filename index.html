@@ -9,18 +9,22 @@
   form { display: flex; gap: 8px; padding: 8px; position: sticky; bottom: 0; background: #000; }
   input, button { font-size: 18px; padding: 10px; }
   input { flex: 1; min-width: 0; }
-  p { padding: 0 8px; }
+  p { margin: 0; padding: 8px; color: #fce94f; }
 </style>
+<p id="s">Memuat... kalau tulisan ini diam terus, ada file yang gagal dimuat.</p>
 <div id="t"></div>
 <form id="f">
   <input id="i" autocomplete="off" autocapitalize="characters" aria-label="Ketik perintah" placeholder="Ketik, lalu Enter">
   <button>Enter</button>
 </form>
-<p>Booting, tunggu sampai menu muncul.</p>
 <script src="xterm.js"></script>
 <script src="libv86.js"></script>
 <script>
-const cols = innerWidth < 600 ? 40 : 80;
+const info = document.getElementById("s");
+const say = (t) => { info.textContent = t; };
+onerror = (msg) => say("ERROR: " + msg);
+// layar sentuh tetap 40 kolom, walau Chrome di mode situs desktop
+const cols = matchMedia("(pointer: coarse)").matches || innerWidth < 600 ? 40 : 80;
 const term = new Terminal({ cols, rows: 50, fontSize: Math.floor(Math.min(innerWidth, 760) / cols / 0.62) });
 term.open(document.getElementById("t"));
 let saved = "";
@@ -32,14 +36,24 @@ const vm = new V86({
   vga_bios: { url: "vgabios.bin" },
   bzimage: { url: "vmlinuz" },
   initrd: { url: "initrd.gz" },
-  cmdline: `console=ttyS0 quiet loglevel=0 tsc=reliable mitigations=off random.trust_cpu=on KCOLS=${cols} KDATA=${saved}`,
+  cmdline: `console=ttyS0 tsc=reliable mitigations=off random.trust_cpu=on KCOLS=${cols} KDATA=${saved}`,
   uart1: true,
   disable_keyboard: true,
   disable_mouse: true,
   disable_speaker: true,
   autostart: true,
 });
-vm.add_listener("serial0-output-byte", (b) => term.write(Uint8Array.of(b)));
+let seconds = 0, timer = 0, tail = "";
+vm.add_listener("download-progress", (e) => say(`Mengunduh ${e.file_name}: ${(e.loaded / 1048576).toFixed(1)} MB`));
+vm.add_listener("download-error", (e) => say("ERROR gagal unduh " + (e.file_name || "")));
+vm.add_listener("emulator-started", () => {
+  timer = setInterval(() => say(`Linux booting... ${++seconds} detik`), 1000);
+});
+vm.add_listener("serial0-output-byte", (b) => {
+  term.write(Uint8Array.of(b));
+  tail = (tail + String.fromCharCode(b)).slice(-20);
+  if (tail.includes("KASIR")) { clearInterval(timer); say("Kasir jalan."); }
+});
 term.onData((s) => vm.serial0_send(s));
 let line = "";
 vm.add_listener("serial1-output-byte", (b) => {
