@@ -10,7 +10,16 @@
   input, button { font-size: 18px; padding: 10px; }
   input { flex: 1; min-width: 0; }
   p { margin: 0; padding: 8px; color: #fce94f; }
+  #ld { position: fixed; inset: 0; z-index: 999; background: #000; color: #fff; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; padding: 24px; text-align: center; }
+  #ld b { font-size: 24px; color: #fce94f; }
+  #ld div { width: 36px; height: 36px; border: 4px solid #333; border-top-color: #fce94f; border-radius: 50%; animation: putar 1s linear infinite; }
+  @keyframes putar { to { transform: rotate(360deg); } }
 </style>
+<section id="ld">
+  <b>TUNI SHOP</b>
+  <div></div>
+  <span id="ldt">Menyiapkan kasir...</span>
+</section>
 <p id="s">Memuat... kalau tulisan ini diam terus, ada file yang gagal dimuat.</p>
 <div id="t"></div>
 <form id="f">
@@ -21,7 +30,13 @@
 <script src="libv86.js"></script>
 <script>
 const info = document.getElementById("s");
-const say = (t) => { info.textContent = t; };
+const say = (t) => {
+  info.textContent = t;
+  const ld = document.getElementById("ld");
+  if (!ld) return;
+  if (t === "Kasir jalan.") ld.remove();
+  if (t !== "Kasir jalan.") document.getElementById("ldt").textContent = t.replace("Linux booting", "Menyiapkan kasir");
+};
 onerror = (msg) => say("ERROR: " + msg);
 // layar sentuh tetap 40 kolom, walau Chrome di mode situs desktop
 const cols = matchMedia("(pointer: coarse)").matches || innerWidth < 600 ? 40 : 80;
@@ -36,7 +51,7 @@ const vm = new V86({
   vga_bios: { url: "vgabios.bin" },
   bzimage: { url: "vmlinuz" },
   initrd: { url: "initrd.gz" },
-  cmdline: `console=ttyS0 tsc=reliable mitigations=off random.trust_cpu=on KCOLS=${cols} KDATA=${saved}`,
+  cmdline: `console=ttyS0 quiet loglevel=0 tsc=reliable mitigations=off random.trust_cpu=on KCOLS=${cols} KDATA=${saved}`,
   uart1: true,
   disable_keyboard: true,
   disable_mouse: true,
