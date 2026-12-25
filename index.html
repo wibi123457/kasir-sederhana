@@ -12,14 +12,202 @@
   p { margin: 0; padding: 8px; color: #fce94f; }
   #ld { position: fixed; inset: 0; z-index: 999; background: #000; color: #fff; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; padding: 24px; text-align: center; }
   #ld b { font-size: 24px; color: #fce94f; }
-  #ld div { width: 36px; height: 36px; border: 4px solid #333; border-top-color: #fce94f; border-radius: 50%; animation: putar 1s linear infinite; }
-  @keyframes putar { to { transform: rotate(360deg); } }
+  #game { flex: none; max-width: 100%; max-height: 55%; border: 2px solid #4ade80; border-radius: 10px; box-shadow: 0 0 20px #4ade8088; touch-action: none; }
+  #buka { font: bold 16px monospace; padding: 12px 20px; border: 0; border-radius: 6px; background: #4ade80; color: #000; }
+  #persen { font: bold 28px monospace; color: #4ade80; }
+  #bar { flex: none; width: 260px; height: 12px; accent-color: #4ade80; }
+  #ld { justify-content: safe center; overflow: auto; gap: 10px; padding: 16px; background: radial-gradient(circle at 50% 20%, #312e81, #020617 70%); }
+  #ld b { font: bold 34px monospace; letter-spacing: 6px; text-shadow: 0 0 10px #f59e0b, 0 0 30px #f59e0b; }
+  #game { width: min(92vw, 52vh); height: auto; max-height: none; border-color: #38bdf8; box-shadow: 0 0 28px #38bdf8aa; }
 </style>
 <section id="ld">
   <b>TUNI SHOP</b>
-  <div></div>
+  <strong id="persen">1%</strong>
+  <progress id="bar" max="100" value="1"></progress>
+  <canvas id="game" width="300" height="300"></canvas>
+  <span>Usap layar game untuk mengarahkan ular 🐍</span>
+  <button type="button" id="buka" hidden>Kasir siap, buka ▶</button>
   <span id="ldt">Menyiapkan kasir...</span>
 </section>
+<script>
+(() => {
+  const mulai = Date.now();
+  let lama = 100;
+  try { lama = Number(localStorage.getItem("lamaBoot")) || lama; } catch {}
+  const t = setInterval(() => {
+    const buka = document.getElementById("buka");
+    if (!buka) return clearInterval(t);
+    const detik = (Date.now() - mulai) / 1000;
+    let persen = Math.max(1, Math.min(99, Math.floor(detik / lama * 95)));
+    if (!buka.hidden) {
+      persen = 100;
+      clearInterval(t);
+      try { localStorage.setItem("lamaBoot", detik); } catch {}
+    }
+    document.getElementById("persen").textContent = persen + "%";
+    document.getElementById("bar").value = persen;
+  }, 500);
+})();
+</script>
+<script>
+(() => {
+  const c = document.getElementById("game"), g = c.getContext("2d");
+  const N = 15, K = 20, menu = ["🍜", "🥤", "🍞", "☕", "🥛", "🍪", "🍚"];
+  c.width = c.height = 600;
+  g.scale(2, 2);
+  let ular, lama, arah, antre, apel, skor, rekor = 0, mati, awal, waktuLangkah = 0, lalu = 0, guncang = 0;
+  let serpih = [], teks = [];
+  try { rekor = Number(localStorage.getItem("rekorUlar")) || 0; } catch {}
+  const bg = document.createElement("canvas");
+  bg.width = bg.height = 600;
+  const b = bg.getContext("2d");
+  b.scale(2, 2);
+  const dasar = b.createRadialGradient(150, 150, 20, 150, 150, 220);
+  dasar.addColorStop(0, "#172554");
+  dasar.addColorStop(1, "#020617");
+  b.fillStyle = dasar;
+  b.fillRect(0, 0, 300, 300);
+  b.strokeStyle = "#38bdf822";
+  for (let i = 0; i <= N; i++) {
+    b.beginPath();
+    b.moveTo(i * K, 0); b.lineTo(i * K, 300);
+    b.moveTo(0, i * K); b.lineTo(300, i * K);
+    b.stroke();
+  }
+  const sama = (p, q) => p.x === q.x && p.y === q.y;
+  const taruhApel = () => {
+    do apel = { x: Math.floor(Math.random() * N), y: Math.floor(Math.random() * (N - 2)) + 2 };
+    while (ular.some((u) => sama(u, apel)));
+    apel.ikon = menu[Math.floor(Math.random() * menu.length)];
+  };
+  const mulai = () => {
+    ular = [{ x: 7, y: 7 }, { x: 6, y: 7 }, { x: 5, y: 7 }];
+    lama = ular.map((u) => ({ ...u }));
+    arah = { x: 1, y: 0 };
+    antre = [];
+    skor = 0;
+    mati = false;
+    taruhApel();
+  };
+  const belok = (x, y) => {
+    const akhir = antre[antre.length - 1] || arah;
+    if (antre.length < 2 && (x ? !akhir.x : !akhir.y)) antre.push({ x, y });
+  };
+  c.onpointerdown = (e) => {
+    if (mati) mulai();
+    awal = { x: e.clientX, y: e.clientY };
+    c.setPointerCapture(e.pointerId);
+  };
+  c.onpointermove = (e) => {
+    if (!awal) return;
+    const dx = e.clientX - awal.x, dy = e.clientY - awal.y;
+    if (Math.max(Math.abs(dx), Math.abs(dy)) < 16) return;
+    if (Math.abs(dx) > Math.abs(dy)) belok(Math.sign(dx), 0);
+    else belok(0, Math.sign(dy));
+    awal = { x: e.clientX, y: e.clientY };
+  };
+  c.onpointerup = c.onpointercancel = () => { awal = null; };
+  const tombol = { ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0] };
+  addEventListener("keydown", (e) => {
+    if (c.isConnected && tombol[e.key]) { e.preventDefault(); belok(...tombol[e.key]); }
+  });
+  const ledak = (x, y) => {
+    for (let i = 0; i < 22; i++) {
+      const sudut = Math.random() * 6.28, laju = 40 + Math.random() * 110;
+      serpih.push({ x, y, vx: Math.cos(sudut) * laju, vy: Math.sin(sudut) * laju, umur: 0.7, warna: `hsl(${Math.random() * 360},95%,65%)` });
+    }
+  };
+  const langkah = () => {
+    lama = ular.map((u) => ({ ...u }));
+    arah = antre.shift() || arah;
+    const kepala = { x: (ular[0].x + arah.x + N) % N, y: (ular[0].y + arah.y + N) % N };
+    const makan = sama(kepala, apel);
+    if (!makan) ular.pop();
+    if (ular.some((u) => sama(u, kepala))) { mati = true; guncang = 0.35; ledak(kepala.x * K + 10, kepala.y * K + 10); }
+    ular.unshift(kepala);
+    if (makan) {
+      skor += 10;
+      if (skor > rekor) { rekor = skor; try { localStorage.setItem("rekorUlar", rekor); } catch {} }
+      ledak(apel.x * K + 10, apel.y * K + 10);
+      teks.push({ x: apel.x * K + 10, y: apel.y * K, umur: 0.8 });
+      taruhApel();
+    }
+  };
+  const tulis = (t, x, y, warna, ukuran, rata = "center") => {
+    g.fillStyle = warna;
+    g.font = `bold ${ukuran}px monospace`;
+    g.textAlign = rata;
+    g.textBaseline = "middle";
+    g.fillText(t, x, y);
+  };
+  const gambar = (waktu) => {
+    if (!c.isConnected) return;
+    const dt = Math.min((waktu - lalu) / 1000, 0.05);
+    lalu = waktu;
+    const jeda = Math.max(95, 190 - skor / 3);
+    if (!mati && waktu - waktuLangkah > jeda) { waktuLangkah = waktu; langkah(); }
+    const t = mati ? 1 : Math.min((waktu - waktuLangkah) / jeda, 1);
+    g.save();
+    if (guncang > 0) { guncang -= dt; g.translate(Math.random() * 8 - 4, Math.random() * 8 - 4); }
+    g.drawImage(bg, 0, 0, 300, 300);
+    const titik = ular.map((u, i) => {
+      const d = lama[i] || lama[lama.length - 1];
+      const jauh = Math.abs(u.x - d.x) > 1 || Math.abs(u.y - d.y) > 1;
+      return { x: (jauh ? u.x : d.x + (u.x - d.x) * t) * K + 10, y: (jauh ? u.y : d.y + (u.y - d.y) * t) * K + 10 };
+    });
+    for (let i = titik.length - 1; i >= 0; i--) {
+      const p = titik[i], r = 10 - (i / titik.length) * 4;
+      const warna = `hsl(${(150 + i * 9 + waktu / 25) % 360},90%,58%)`;
+      g.fillStyle = warna;
+      g.globalAlpha = 0.22;
+      g.beginPath(); g.arc(p.x, p.y, r + 4, 0, 6.29); g.fill();
+      g.globalAlpha = 1;
+      g.beginPath(); g.arc(p.x, p.y, r, 0, 6.29); g.fill();
+    }
+    const k = titik[0];
+    for (const sisi of [-1, 1]) {
+      const mx = k.x + arah.x * 3 - arah.y * sisi * 4, my = k.y + arah.y * 3 + arah.x * sisi * 4;
+      g.fillStyle = "#fff";
+      g.beginPath(); g.arc(mx, my, 3.2, 0, 6.29); g.fill();
+      g.fillStyle = "#000";
+      g.beginPath(); g.arc(mx + arah.x, my + arah.y, 1.6, 0, 6.29); g.fill();
+    }
+    const denyut = Math.sin(waktu / 180);
+    g.strokeStyle = "#fde047";
+    g.lineWidth = 2;
+    g.beginPath(); g.arc(apel.x * K + 10, apel.y * K + 10, 12 + denyut * 2, 0, 6.29); g.stroke();
+    tulis(apel.ikon, apel.x * K + 10, apel.y * K + 11, "#fff", 17 + denyut * 2);
+    serpih = serpih.filter((p) => {
+      p.umur -= dt; p.x += p.vx * dt; p.y += p.vy * dt;
+      g.globalAlpha = Math.max(p.umur, 0);
+      g.fillStyle = p.warna;
+      g.fillRect(p.x, p.y, 4, 4);
+      return p.umur > 0;
+    });
+    teks = teks.filter((p) => {
+      p.umur -= dt; p.y -= 30 * dt;
+      g.globalAlpha = Math.max(p.umur, 0);
+      tulis("+10", p.x, p.y, "#fde047", 15);
+      return p.umur > 0;
+    });
+    g.globalAlpha = 1;
+    tulis(`SKOR ${skor}`, 8, 14, "#4ade80", 14, "left");
+    tulis(`LV ${1 + Math.floor(skor / 50)}`, 150, 14, "#f472b6", 14);
+    tulis(`🏆 ${rekor}`, 292, 14, "#fde047", 14, "right");
+    if (mati) {
+      g.fillStyle = "#000b";
+      g.fillRect(0, 0, 300, 300);
+      tulis("GAME OVER", 150, 125, "#f43f5e", 36);
+      tulis(`Skor kamu: ${skor}`, 150, 165, "#fff", 18);
+      tulis("▶ Ketuk untuk main lagi", 150, 200, "#4ade80", 14);
+    }
+    g.restore();
+    requestAnimationFrame(gambar);
+  };
+  mulai();
+  requestAnimationFrame(gambar);
+})();
+</script>
 <p id="s">Memuat... kalau tulisan ini diam terus, ada file yang gagal dimuat.</p>
 <div id="t"></div>
 <form id="f">
@@ -34,7 +222,12 @@ const say = (t) => {
   info.textContent = t;
   const ld = document.getElementById("ld");
   if (!ld) return;
-  if (t === "Kasir jalan.") ld.remove();
+  if (t === "Kasir jalan.") {
+    const buka = document.getElementById("buka");
+    buka.onclick = () => ld.remove();
+    buka.hidden = false;
+    document.getElementById("ldt").textContent = "Selesai loading.";
+  }
   if (t !== "Kasir jalan.") document.getElementById("ldt").textContent = t.replace("Linux booting", "Menyiapkan kasir");
 };
 onerror = (msg) => say("ERROR: " + msg);
