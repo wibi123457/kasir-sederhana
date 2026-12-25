@@ -1,141 +1,1719 @@
 <!doctype html>
+<html lang="id">
+<head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Tuni Shop Kasir</title>
-<link rel="stylesheet" href="xterm.css">
-<style>
-  body { background: #000; color: #ccc; font: 14px sans-serif; margin: 0; }
-  #t { display: flex; justify-content: center; }
-  form { display: flex; gap: 8px; padding: 8px; position: sticky; bottom: 0; background: #000; }
-  input, button { font-size: 18px; padding: 10px; }
-  input { flex: 1; min-width: 0; }
-  p { margin: 0; padding: 8px; color: #fce94f; }
-  #ld { position: fixed; inset: 0; z-index: 999; overflow: auto; display: flex; flex-direction: column; align-items: center; justify-content: safe center; gap: 18px; padding: 24px; text-align: center; background: linear-gradient(160deg, #0b1f3a, #050b16); color: #e8eef7; font-family: system-ui, sans-serif; }
-  #ld h1 { margin: 0; font-size: 22px; font-weight: 600; letter-spacing: 8px; }
-  #ld small { color: #8ea3c0; letter-spacing: 3px; }
-  .cincin { position: relative; flex: none; width: 180px; height: 180px; }
-  .cincin svg { width: 100%; fill: none; stroke-width: 4; transform: rotate(-90deg); }
-  #busur { stroke: #d4af6a; stroke-linecap: round; stroke-dasharray: 100; stroke-dashoffset: 99; transition: stroke-dashoffset .5s linear; }
-  .orbit { position: absolute; inset: -10px; border: 1px solid transparent; border-top-color: #d4af6a; border-radius: 50%; animation: putar 2.4s linear infinite; }
-  #persen { position: absolute; inset: 0; display: grid; place-items: center; font-size: 40px; font-weight: 300; }
-  #tahap { font-size: 16px; }
-  #info { max-width: 300px; min-height: 3em; color: #8ea3c0; font-size: 14px; animation: muncul 6s ease infinite; }
-  #ldt { color: #5f738f; font-size: 12px; }
-  #buka { padding: 13px 32px; border: 0; border-radius: 4px; background: #d4af6a; color: #0b1f3a; font-weight: 700; letter-spacing: 1px; }
-  @keyframes putar { to { transform: rotate(360deg); } }
-  @keyframes muncul { 0%, 100% { opacity: 0; } 12%, 88% { opacity: 1; } }
-</style>
-<section id="ld">
-  <h1>TUNI SHOP</h1>
-  <small>POINT OF SALE SYSTEM</small>
-  <div class="cincin">
-    <svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="46" stroke="#1d3354"/><circle id="busur" cx="50" cy="50" r="46" pathLength="100"/></svg>
-    <span class="orbit"></span>
-    <strong id="persen">1%</strong>
-  </div>
-  <span id="tahap">Initializing system</span>
-  <span id="info">Welcome. Your cashier workspace is being prepared.</span>
-  <button type="button" id="buka" hidden>OPEN CASHIER</button>
-  <span id="ldt">Menyiapkan kasir...</span>
-</section>
+<title>Tuni Shop | Project akhir pemrograman Pascal</title>
+<!--
+  =====================  ISI DATA KAMU DI SINI  =====================
+  Cukup ubah teks di dalam tanda kutip. Yang dikosongkan akan tampil
+  sebagai garis titik-titik di struk.
+-->
 <script>
-(() => {
-  const info = ["Enter the product number to add it to the cart.", "Please keep this tab open while the system starts.", "This cashier runs on Linux, inside your browser.", "Plug in your charger for a smoother experience."];
-  let i = 0;
-  document.getElementById("info").addEventListener("animationiteration", (e) => { e.target.textContent = info[i++ % info.length]; });
-})();
-</script>
-<script>
-(() => {
-  const mulai = Date.now();
-  let lama = 100;
-  try { lama = Number(localStorage.getItem("lamaBoot")) || lama; } catch {}
-  const t = setInterval(() => {
-    const buka = document.getElementById("buka");
-    if (!buka) return clearInterval(t);
-    const detik = (Date.now() - mulai) / 1000;
-    let persen = Math.max(1, Math.min(99, Math.floor(detik / lama * 95)));
-    if (!buka.hidden) {
-      persen = 100;
-      clearInterval(t);
-      try { localStorage.setItem("lamaBoot", detik); } catch {}
-    }
-    document.getElementById("persen").textContent = persen + "%";
-    document.getElementById("busur").style.strokeDashoffset = 100 - persen;
-    const tahap = ["Initializing system", "Loading operating system", "Configuring services", "Preparing product catalog", "Finalizing", "System ready"];
-    document.getElementById("tahap").textContent = tahap[persen === 100 ? 5 : Math.floor(persen / 20)];
-  }, 500);
-})();
-</script>
+const DATA = {
+  nama:     "",   // contoh: "Budi Santoso"
+  nim:      "",   // contoh: "230101001"
+  kelas:    "",
+  prodi:    "",
+  kampus:   "",
+  matkul:   "Pemrograman",
+  dosen:    "",
+  semester: "",
 
-<p id="s">Memuat... kalau tulisan ini diam terus, ada file yang gagal dimuat.</p>
-<div id="t"></div>
-<form id="f">
-  <input id="i" autocomplete="off" autocapitalize="characters" aria-label="Ketik perintah" placeholder="Ketik, lalu Enter">
-  <button>Enter</button>
-</form>
-<script src="xterm.js"></script>
-<script src="libv86.js"></script>
-<script>
-const info = document.getElementById("s");
-const say = (t) => {
-  info.textContent = t;
-  const ld = document.getElementById("ld");
-  if (!ld) return;
-  if (t === "Kasir jalan.") {
-    const buka = document.getElementById("buka");
-    buka.onclick = () => ld.remove();
-    buka.hidden = false;
-    document.getElementById("ldt").textContent = "Selesai loading.";
-  }
-  if (t !== "Kasir jalan.") document.getElementById("ldt").textContent = t.replace("Linux booting", "Menyiapkan kasir");
-};
-onerror = (msg) => say("ERROR: " + msg);
-// layar sentuh tetap 40 kolom, walau Chrome di mode situs desktop
-const cols = matchMedia("(pointer: coarse)").matches || innerWidth < 600 ? 40 : 80;
-const term = new Terminal({ cols, rows: 50, fontSize: Math.floor(Math.min(innerWidth, 760) / cols / 0.62) });
-term.open(document.getElementById("t"));
-let saved = "";
-try { saved = localStorage.getItem("tuni-data") || ""; } catch (e) {}
-const vm = new V86({
-  wasm_path: "v86.wasm",
-  memory_size: 128 * 1024 * 1024,
-  bios: { url: "seabios.bin" },
-  vga_bios: { url: "vgabios.bin" },
-  bzimage: { url: "vmlinuz" },
-  initrd: { url: "initrd.gz" },
-  cmdline: `console=ttyS0 quiet loglevel=0 tsc=reliable mitigations=off random.trust_cpu=on KCOLS=${cols} KDATA=${saved}`,
-  uart1: true,
-  disable_keyboard: true,
-  disable_mouse: true,
-  disable_speaker: true,
-  autostart: true,
-});
-let seconds = 0, timer = 0, tail = "";
-vm.add_listener("download-progress", (e) => say(`Mengunduh ${e.file_name}: ${(e.loaded / 1048576).toFixed(1)} MB`));
-vm.add_listener("download-error", (e) => say("ERROR gagal unduh " + (e.file_name || "")));
-vm.add_listener("emulator-started", () => {
-  timer = setInterval(() => say(`Linux booting... ${++seconds} detik`), 1000);
-});
-vm.add_listener("serial0-output-byte", (b) => {
-  term.write(Uint8Array.of(b));
-  tail = (tail + String.fromCharCode(b)).slice(-20);
-  if (tail.includes("KASIR")) { clearInterval(timer); say("Kasir jalan."); }
-});
-term.onData((s) => vm.serial0_send(s));
-let line = "";
-vm.add_listener("serial1-output-byte", (b) => {
-  const c = String.fromCharCode(b);
-  if (c !== "\n") { line += c; return; }
-  const data = line.trim();
-  line = "";
-  if (/^[\d,]+$/.test(data)) try { localStorage.setItem("tuni-data", data); } catch (e) {}
-});
-const input = document.getElementById("i");
-document.getElementById("f").onsubmit = (e) => {
-  e.preventDefault();
-  vm.serial0_send(input.value + "\r");
-  input.value = "";
-  input.focus();
+  github:   "",   // boleh kosong, terisi otomatis kalau dibuka di github.io
+  youtube:  "",   // ID atau link video YouTube. Kosong = pakai assets/video-presentasi.mp4
+
+  // taruh gambarnya di folder assets/screenshot/
+  screenshot: [
+    ["01-dashboard.png",  "Dashboard dan menu utama"],
+    ["02-katalog.png",    "Katalog 10 produk"],
+    ["03-cari.png",       "Pencarian produk"],
+    ["04-keranjang.png",  "Keranjang dengan diskon 5%"],
+    ["05-pembayaran.png", "Layar pembayaran"],
+    ["06-struk.png",      "Bukti pembayaran dan kembalian"],
+    ["07-laporan.png",    "Laporan penjualan"]
+  ]
 };
 </script>
+<!-- ===================  SELESAI, sisanya tidak perlu diubah  =================== -->
+<script>try{const t=localStorage.getItem("tema")||(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light");document.documentElement.dataset.tema=t}catch(e){}</script>
+<style>
+@font-face{font-family:"Bricolage Grotesque";src:url(assets/fonts/judul.woff2) format("woff2");font-weight:200 800;font-stretch:75% 100%;font-display:swap}
+@font-face{font-family:"Instrument Sans";src:url(assets/fonts/teks.woff2) format("woff2");font-weight:400 700;font-stretch:75% 100%;font-display:swap}
+@font-face{font-family:"IBM Plex Mono";src:url(assets/fonts/mono.woff2) format("woff2");font-weight:400;font-display:swap}
+@font-face{font-family:"IBM Plex Mono";src:url(assets/fonts/mono-tebal.woff2) format("woff2");font-weight:600;font-display:swap}
+:root{
+  --bg:#e8ebf2; --surface:#fff; --ink:#141a33; --muted:#565d78; --rule:#c8cde0;
+  --blue:#2342b8; --blue-deep:#172c80; --yellow:#ffd33d; --green:#17744a; --red:#b92d1b;
+  --link:#2342b8; --code-bg:#fff; --kw:#2342b8; --str:#17744a; --num:#a3420c; --com:#6b728e;
+  --disp:"Bricolage Grotesque","Arial Narrow",system-ui,sans-serif;
+  --body:"Instrument Sans",system-ui,sans-serif;
+  --mono:"IBM Plex Mono",ui-monospace,Consolas,monospace;
+  --rail:248px;
+}
+[data-tema="dark"]{
+  --bg:#0d1229; --surface:#161d3d; --ink:#eef0fa; --muted:#a4abcb; --rule:#2e3766;
+  --blue:#2a48bd; --blue-deep:#1b2f86; --link:#9db2ff; --green:#4fce92; --red:#ff8a76;
+  --code-bg:#10162f; --kw:#9db2ff; --str:#6fdca6; --num:#ffb27a; --com:#7f87ab;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:76px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 var(--body)}
+a{color:var(--link)}
+h1,h2,h3{font-family:var(--disp);line-height:1.05;margin:0;font-weight:800}
+h2{font-size:clamp(30px,4vw,46px);font-stretch:85%;letter-spacing:-.01em}
+h3{font-size:20px;font-weight:700}
+p{margin:0 0 1em;max-width:66ch}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--yellow);outline-offset:2px}
+[hidden]{display:none!important}
+
+/* bar atas */
+.top{position:fixed;inset:0 0 auto 0;height:60px;z-index:30;display:flex;align-items:center;gap:12px;padding:0 16px;background:var(--surface);border-bottom:1px solid var(--rule)}
+.brand{font:800 24px/1 var(--disp);font-stretch:80%;text-decoration:none;color:var(--ink);width:calc(var(--rail) - 28px);flex:none;display:flex;align-items:center;gap:10px}
+.brand i{width:26px;height:26px;background:var(--yellow);clip-path:polygon(0 0,70% 0,100% 50%,70% 100%,0 100%);display:block}
+.cari{position:relative;flex:1;max-width:440px;min-width:0}
+.cari input{width:100%;height:38px;padding:0 12px;border:1px solid var(--rule);border-radius:6px;background:var(--bg)}
+#hasil{position:absolute;top:44px;left:0;right:0;max-height:60vh;overflow:auto;background:var(--surface);border:1px solid var(--rule);border-radius:6px;box-shadow:0 18px 40px rgb(8 12 40/.22);margin:0;padding:4px;list-style:none}
+#hasil button{display:block;width:100%;text-align:left;border:0;background:none;padding:8px 10px;border-radius:4px;line-height:1.35}
+#hasil button:hover,#hasil button.pilih{background:var(--bg)}
+#hasil small{display:block;color:var(--muted)}
+.top .kanan{margin-left:auto;display:flex;gap:8px;align-items:center}
+.ikon{height:38px;min-width:38px;padding:0 10px;border:1px solid var(--rule);border-radius:6px;background:none;text-decoration:none;color:var(--ink);display:inline-flex;align-items:center;justify-content:center;font-weight:600;font-size:14px}
+#menuBtn{display:none}
+
+/* rel menu */
+.rail{position:fixed;top:60px;bottom:0;left:0;width:var(--rail);z-index:25;background:var(--surface);border-right:1px solid var(--rule);overflow:auto;padding:14px 0}
+.rail a{display:flex;align-items:baseline;gap:12px;padding:9px 18px;text-decoration:none;color:var(--ink);font-weight:500}
+.rail a b{font:700 15px var(--disp);color:var(--muted);width:22px;flex:none}
+.rail a:hover{background:var(--bg)}
+.rail a.aktif{background:var(--yellow);color:#141a33;clip-path:polygon(0 0,calc(100% - 16px) 0,100% 50%,calc(100% - 16px) 100%,0 100%)}
+.rail a.aktif b{color:#141a33}
+.rail a.utama{font-weight:700}
+main{margin-left:var(--rail);padding-top:60px}
+section{padding:72px clamp(18px,4.5vw,64px);border-bottom:1px solid var(--rule)}
+.judul{margin-bottom:28px}
+.judul p{color:var(--muted);margin:10px 0 0}
+
+.btn{display:inline-flex;align-items:center;gap:8px;min-height:46px;padding:10px 22px;border-radius:6px;border:2px solid transparent;font-weight:700;text-decoration:none;background:var(--blue);color:#fff}
+.btn.kuning{background:var(--yellow);color:#141a33}
+.btn.garis{background:none;border-color:currentColor;color:inherit}
+.btn:disabled{opacity:.55;cursor:not-allowed}
+.aksi{display:flex;flex-wrap:wrap;gap:12px;margin-top:22px}
+
+/* beranda */
+#beranda{background:var(--blue-deep);color:#fff;display:grid;grid-template-columns:minmax(0,1.25fr) minmax(260px,360px);gap:48px;align-items:start;min-height:calc(100vh - 60px);padding-top:clamp(40px,8vh,90px)}
+#beranda h1{font-size:clamp(58px,9.5vw,138px);line-height:.88;font-stretch:75%;letter-spacing:-.015em;color:var(--yellow);margin-bottom:26px}
+#beranda .sub{font:700 clamp(22px,2.6vw,32px)/1.2 var(--disp);margin-bottom:14px;max-width:22ch}
+#beranda .ket{color:#d3daff;max-width:52ch}
+.printer{position:relative;padding-top:12px}
+.printer::before{content:"";position:absolute;top:0;left:-12px;right:-12px;height:16px;border-radius:8px;background:#070d2e;z-index:2}
+.gulung{overflow:hidden;padding-bottom:4px}
+.struk{background:#fff;color:#1b1d29;font:13px/1.75 var(--mono);padding:30px 22px 34px;animation:cetak 1.5s steps(22) both;
+  -webkit-mask:conic-gradient(from -45deg at bottom,#0000,#000 1deg 89deg,#0000 90deg) 50%/16px 100%;mask:conic-gradient(from -45deg at bottom,#0000,#000 1deg 89deg,#0000 90deg) 50%/16px 100%}
+@keyframes cetak{from{transform:translateY(-100%)}to{transform:none}}
+.struk .t{text-align:center}
+.struk .t strong{font-size:20px;letter-spacing:.14em;display:block}
+.struk hr{border:0;border-top:1px dashed #777b8c;margin:12px 0}
+.struk dl{margin:0}
+.struk dl div{display:flex;gap:10px;align-items:baseline}
+.struk dt{flex:none;width:92px}
+.struk dd{margin:0;flex:1;text-align:right;font-weight:600;overflow-wrap:anywhere}
+.struk dd:empty{border-bottom:2px dotted #a5a9b8;height:1em}
+.barcode{height:46px;margin:16px 10px 4px}
+.barcode svg{width:100%;height:100%}
+
+/* demo */
+#demo{background:#090e24;color:#eef0fa;--muted:#a4abcb;--rule:#2e3766}
+#demo h2{color:var(--yellow);font-size:clamp(36px,5.5vw,68px)}
+.status{display:inline-flex;align-items:center;gap:9px;padding:6px 14px;border:1px solid var(--rule);border-radius:99px;font-weight:600;font-size:14px;margin-top:16px}
+.status i{width:10px;height:10px;border-radius:50%;background:#8a90a8}
+.status.siap i{background:#4fe39a;box-shadow:0 0 0 4px rgb(79 227 154/.2)}
+.status.muat i{background:var(--yellow)}
+.status.mati i{background:#ff7a66}
+.meja{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:24px;align-items:start}
+.layar{border:10px solid #232b55;border-radius:14px;background:#000;overflow:hidden;height:min(880px,82vh);min-height:520px;display:flex;flex-direction:column}
+.layar iframe{width:100%;height:100%;border:0}
+.mulai{margin:auto;text-align:center;padding:24px}
+.mulai p{color:#a4abcb;margin:14px auto 0;max-width:44ch}
+.mulai .btn{font-size:20px;min-height:60px;padding:14px 34px}
+.skenario h3{margin-bottom:6px}
+.skenario ol{list-style:none;margin:12px 0;padding:0;border-top:1px solid var(--rule)}
+.skenario li button{display:flex;gap:12px;width:100%;text-align:left;background:none;border:0;border-bottom:1px solid var(--rule);padding:8px 6px;line-height:1.35;font-size:14px;align-items:center}
+.skenario li button:hover{background:#161d3d}
+.skenario kbd{font:600 13px var(--mono);min-width:74px;flex:none;color:var(--yellow)}
+.skenario li.berikut button{background:#1d2650;box-shadow:inset 4px 0 var(--yellow)}
+.skenario li.sudah span{opacity:.5}
+.skenario .aksi{margin-top:0}
+.skenario .btn{min-height:40px;padding:7px 14px;font-size:14px}
+#pesanDemo{font-size:14px;color:var(--yellow);min-height:1.5em;margin:10px 0 0}
+
+/* source */
+.kode{display:grid;grid-template-columns:230px minmax(0,1fr);border:1px solid var(--rule);border-radius:8px;overflow:hidden;background:var(--code-bg)}
+.daftar{border-right:1px solid var(--rule);height:620px;overflow:auto;padding:8px}
+.daftar button{display:block;width:100%;text-align:left;border:0;background:none;padding:4px 8px;font:13px var(--mono);border-radius:4px;overflow:hidden;text-overflow:ellipsis}
+.daftar button:hover{background:var(--bg)}
+#pre{height:620px;overflow:auto;margin:0;padding:12px 0;font:13px/1.65 var(--mono);counter-reset:b;tab-size:2}
+#pre span.br{display:block;counter-increment:b;white-space:pre;padding-right:16px;min-height:1.65em}
+#pre span.br::before{content:counter(b);display:inline-block;width:48px;margin-right:16px;text-align:right;color:var(--com);user-select:none}
+#pre span.br.sorot{background:rgb(255 211 61/.28)}
+.k{color:var(--kw);font-weight:600}.s{color:var(--str)}.n{color:var(--num)}.c{color:var(--com);font-style:italic}
+
+/* tab + flowchart */
+.tabs{display:flex;flex-wrap:wrap;gap:4px;border-bottom:2px solid var(--rule);margin-bottom:18px}
+.tabs button{border:0;background:none;padding:10px 16px;font-weight:600;border-bottom:4px solid transparent;margin-bottom:-3px}
+.tabs button[aria-selected="true"]{border-color:var(--blue);color:var(--link)}
+.kanvas{background:var(--surface);border:1px solid var(--rule);border-radius:8px;padding:18px;overflow:auto}
+.flow{display:block;width:100%;min-width:620px;max-width:760px;margin:auto;font-family:var(--body)}
+.flow .box,.flow .io{fill:var(--surface);stroke:var(--ink);stroke-width:1.5}
+.flow .dec{fill:#ffd33d;stroke:#141a33;stroke-width:1.5}
+.flow .term{fill:var(--blue)}
+.flow .t{fill:var(--ink);font-size:13px;text-anchor:middle}
+.flow .td{fill:#141a33}
+.flow .tw{fill:#fff;font-size:14px;font-weight:700;text-anchor:middle}
+.flow .ln{fill:none;stroke:var(--muted);stroke-width:1.5}
+.flow .ah{fill:var(--muted)}
+.flow .lb{fill:var(--muted);font-size:12px;text-anchor:middle}
+
+/* algoritma */
+.dua{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:36px;align-items:start}
+.langkah{padding-left:22px;margin:0}
+.langkah li{margin-bottom:12px;padding-left:6px}
+.pseudo{background:var(--surface);border:1px solid var(--rule);border-radius:8px;padding:20px;overflow:auto;font:13px/1.7 var(--mono);margin:0;max-height:640px}
+
+/* laporan, video */
+.slot{border:2px dashed var(--rule);border-radius:10px;padding:44px 24px;text-align:center;background:var(--surface)}
+.slot p{margin:6px auto 0;color:var(--muted)}
+.slot code{font:600 14px var(--mono);background:var(--yellow);color:#141a33;padding:2px 8px;border-radius:4px}
+.pdf{width:100%;height:760px;border:1px solid var(--rule);border-radius:8px}
+.video{width:100%;max-width:960px;aspect-ratio:16/9;border:0;border-radius:10px;background:#000;display:block}
+
+/* screenshot */
+.galeri{columns:3 260px;column-gap:18px}
+.galeri figure{margin:0 0 18px;break-inside:avoid}
+.galeri button{display:block;width:100%;padding:0;border:6px solid #232b55;border-radius:8px;background:#000;cursor:zoom-in}
+.galeri img{display:block;width:100%}
+.galeri figcaption{font-size:14px;margin-top:6px}
+.galeri .kosong{padding:40px 10px;color:#c6cbe6;font:13px var(--mono);overflow-wrap:anywhere}
+dialog{border:0;padding:0;background:#000;border-radius:8px;max-width:96vw;max-height:94vh}
+dialog::backdrop{background:rgb(5 8 24/.86)}
+dialog img{display:block;max-width:96vw;max-height:84vh}
+dialog div{display:flex;justify-content:space-between;align-items:center;gap:16px;padding:10px 14px;color:#fff}
+
+/* tabel uji */
+.saring{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
+.saring button{border:1px solid var(--rule);background:var(--surface);border-radius:99px;padding:6px 14px;font-weight:600;font-size:14px}
+.saring button[aria-pressed="true"]{background:var(--ink);color:var(--bg)}
+.tabel{overflow:auto;background:var(--surface);border:1px solid var(--rule);border-radius:8px}
+table{border-collapse:collapse;width:100%;min-width:640px;font-size:14px}
+th,td{text-align:left;padding:11px 14px;border-bottom:1px solid var(--rule);vertical-align:top}
+th{font-weight:700;background:var(--bg)}
+td code{font:13px var(--mono)}
+.ok{color:var(--green);font-weight:700;white-space:nowrap}
+
+/* repo, unduhan */
+.alur{list-style:none;margin:0 0 30px;padding:0;display:grid;grid-template-columns:repeat(4,1fr);gap:14px;counter-reset:a}
+.alur li{background:var(--surface);border-top:5px solid var(--blue);padding:14px 16px}
+.alur b{display:block;font-family:var(--disp);font-size:18px}
+.pohon{font:13px/1.8 var(--mono);background:var(--surface);border:1px solid var(--rule);border-radius:8px;padding:18px;overflow:auto;margin:0}
+.unduh{list-style:none;padding:0;margin:0;border-top:1px solid var(--rule)}
+.unduh li{display:flex;justify-content:space-between;align-items:center;gap:16px;padding:14px 0;border-bottom:1px solid var(--rule)}
+.unduh small{display:block;color:var(--muted)}
+.unduh .btn{min-height:38px;padding:6px 16px;font-size:14px;flex:none}
+footer{padding:28px clamp(18px,4.5vw,64px) 90px;color:var(--muted);font-size:14px}
+#naik{position:fixed;right:18px;bottom:18px;z-index:20;box-shadow:0 8px 24px rgb(5 8 24/.3)}
+.kilat{animation:kilat 1.6s}
+@keyframes kilat{0%,50%{background-color:rgb(255 211 61/.45)}}
+
+@media (max-width:1180px){.meja{grid-template-columns:1fr}.alur{grid-template-columns:repeat(2,1fr)}}
+@media (max-width:980px){
+  :root{--rail:0px}
+  .rail{width:272px;transform:translateX(-100%);visibility:hidden;transition:transform .2s,visibility .2s}
+  .rail.buka{transform:none;visibility:visible;box-shadow:20px 0 50px rgb(5 8 24/.35)}
+  .rail a.aktif{clip-path:none}
+  #menuBtn{display:inline-flex}
+  .brand{width:auto}
+  .brand span{display:none}
+  #beranda,.dua{grid-template-columns:1fr}
+  .kode{grid-template-columns:1fr}
+  .daftar{height:auto;max-height:150px;border-right:0;border-bottom:1px solid var(--rule)}
+  #repoTop{display:none}
+}
+@media (max-width:560px){
+  section{padding:52px 14px}
+  .layar{border-width:4px;height:78vh}
+  .alur{grid-template-columns:1fr}
+  .top{gap:8px;padding:0 10px}
+}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{animation:none!important;transition:none!important}}
+@media print{.top,.rail,#naik,#demo{display:none}main{margin:0}}
+</style>
+</head>
+<body>
+
+<header class="top">
+  <button class="ikon" id="menuBtn" aria-label="Buka menu" aria-expanded="false">Menu</button>
+  <a class="brand" href="#beranda"><i></i><span>Tuni Shop</span></a>
+  <div class="cari">
+    <input id="q" type="search" placeholder="Cari di dokumentasi" aria-label="Cari di dokumentasi" autocomplete="off">
+    <ul id="hasil" hidden></ul>
+  </div>
+  <div class="kanan">
+    <a class="ikon" id="repoTop" data-repo href="#repository">GitHub</a>
+    <button class="ikon" id="tema"></button>
+  </div>
+</header>
+
+<nav class="rail" id="rail" aria-label="Menu utama">
+  <a href="#beranda"><b>01</b>Beranda</a>
+  <a href="#demo" class="utama"><b>02</b>Demo program</a>
+  <a href="#source"><b>03</b>Source code</a>
+  <a href="#flowchart"><b>04</b>Flowchart</a>
+  <a href="#algoritma"><b>05</b>Algoritma &amp; pseudocode</a>
+  <a href="#laporan"><b>06</b>Laporan project</a>
+  <a href="#screenshot"><b>07</b>Screenshot</a>
+  <a href="#video"><b>08</b>Video presentasi</a>
+  <a href="#pengujian"><b>09</b>Pengujian program</a>
+  <a href="#repository"><b>10</b>Repository GitHub</a>
+  <a href="#unduhan"><b></b>Pusat unduhan</a>
+</nav>
+
+<main>
+
+<section id="beranda">
+  <div>
+    <h1>Tuni<br>Shop</h1>
+    <p class="sub">Project akhir pemrograman: kasir mini market dengan Pascal</p>
+    <p class="ket">Program yang ada di halaman ini adalah <code>kasir.pas</code> yang dikompilasi dengan Free Pascal, lalu dijalankan langsung di browser. Silakan dicoba sendiri, tanpa instal apa pun.</p>
+    <div class="aksi">
+      <a class="btn kuning" href="#demo">Mulai uji program</a>
+      <a class="btn garis" href="#source">Lihat source code</a>
+    </div>
+  </div>
+  <div class="printer">
+    <div class="gulung">
+      <div class="struk">
+        <div class="t"><strong>TUNI SHOP</strong>Struk identitas project</div>
+        <hr>
+        <dl>
+          <div><dt>Nama</dt><dd data-isi="nama"></dd></div>
+          <div><dt>NIM</dt><dd data-isi="nim"></dd></div>
+          <div><dt>Kelas</dt><dd data-isi="kelas"></dd></div>
+          <div><dt>Prodi</dt><dd data-isi="prodi"></dd></div>
+          <div><dt>Kampus</dt><dd data-isi="kampus"></dd></div>
+          <div><dt>Mata kuliah</dt><dd data-isi="matkul"></dd></div>
+          <div><dt>Dosen</dt><dd data-isi="dosen"></dd></div>
+          <div><dt>Semester</dt><dd data-isi="semester"></dd></div>
+        </dl>
+        <hr>
+        <dl>
+          <div><dt>Bahasa</dt><dd>Pascal (FPC)</dd></div>
+          <div><dt>Produk</dt><dd>10 item</dd></div>
+          <div><dt>Baris kode</dt><dd id="jmlBaris"></dd></div>
+          <div><dt>Kasus uji</dt><dd id="jmlUji"></dd></div>
+        </dl>
+        <div class="barcode" id="barcode" aria-hidden="true"></div>
+        <div class="t">Terima kasih sudah memeriksa</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="demo">
+  <div class="judul">
+    <h2>Coba programnya</h2>
+    <p>Yang berjalan di layar ini program Pascal asli di dalam Linux mini, bukan tiruan JavaScript. Saat pertama dibuka, browser perlu mengunduh dan menyalakannya dulu.</p>
+    <div class="status" id="status" role="status"><i></i><span>Memeriksa demo</span></div>
+  </div>
+  <div class="meja">
+    <div class="layar" id="layar">
+      <div class="mulai" id="mulai">
+        <button class="btn kuning" id="jalankan">Jalankan program</button>
+        <p id="ketMulai">Setelah loading 100%, tekan tombol Open Cashier. Perintah diketik di kotak bawah, lalu Enter.</p>
+      </div>
+    </div>
+    <aside class="skenario">
+      <h3>Skenario satu transaksi</h3>
+      <p style="color:var(--muted);font-size:14px">Jalankan program, lalu kirim langkahnya satu per satu. Mulai dari menu utama.</p>
+      <div class="aksi"><button class="btn kuning" id="berikut">Kirim langkah 1</button><button class="btn garis" id="ulang">Ulangi urutan</button></div>
+      <ol id="langkah"></ol>
+      <div class="aksi">
+        <button class="btn garis" id="reset">Reset data toko</button>
+        <a class="btn garis" href="demo.html" target="_blank" rel="noopener">Buka layar penuh</a>
+      </div>
+      <p id="pesanDemo" role="status"></p>
+    </aside>
+  </div>
+</section>
+
+<section id="source">
+  <div class="judul">
+    <h2>Source code</h2>
+    <p>Isi lengkap <code>kasir.pas</code>. Pilih nama procedure atau function untuk lompat ke bagiannya.</p>
+  </div>
+  <div class="kode">
+    <div class="daftar" id="daftar"></div>
+    <pre id="pre"></pre>
+  </div>
+  <div class="aksi">
+    <a class="btn" href="kasir.pas" download data-pas>Unduh kasir.pas</a>
+    <button class="btn garis" id="salin">Salin kode</button>
+  </div>
+</section>
+
+<section id="flowchart">
+  <div class="judul">
+    <h2>Flowchart</h2>
+    <p>Alur program digambar mengikuti kode, dibagi menjadi tiga bagian. Di HP, geser ke samping untuk melihat seluruh diagram.</p>
+  </div>
+  <div class="tabs" role="tablist">
+    <button role="tab" aria-selected="true" data-tab="f1">Menu utama</button>
+    <button role="tab" aria-selected="false" data-tab="f2">Transaksi</button>
+    <button role="tab" aria-selected="false" data-tab="f3">Pembayaran</button>
+  </div>
+  <div class="kanvas">
+    <div class="panel" id="f1"><svg class="flow" viewBox="0 0 720 860" role="img" aria-label="Flowchart menu utama" xmlns="http://www.w3.org/2000/svg"><defs><marker id="ma" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker></defs><path class="ln" d="M230,49 L230,77" marker-end="url(#ma)"/><path class="ln" d="M230,123 L230,157" marker-end="url(#ma)"/><path class="ln" d="M230,203 L230,231" marker-end="url(#ma)"/><path class="ln" d="M230,277 L230,306" marker-end="url(#ma)"/><path class="ln" d="M330,340 L445,340" marker-end="url(#ma)"/><text class="lb" x="355" y="333">Ya</text><path class="ln" d="M635,340 L690,340"/><path class="ln" d="M230,374 L230,406" marker-end="url(#ma)"/><text class="lb" x="254" y="393">Tidak</text><path class="ln" d="M330,440 L445,440" marker-end="url(#ma)"/><text class="lb" x="355" y="433">Ya</text><path class="ln" d="M635,440 L690,440"/><path class="ln" d="M230,474 L230,506" marker-end="url(#ma)"/><text class="lb" x="254" y="493">Tidak</text><path class="ln" d="M330,540 L445,540" marker-end="url(#ma)"/><text class="lb" x="355" y="533">Ya</text><path class="ln" d="M635,540 L690,540"/><path class="ln" d="M230,574 L230,606" marker-end="url(#ma)"/><text class="lb" x="254" y="593">Tidak</text><path class="ln" d="M330,640 L445,640" marker-end="url(#ma)"/><text class="lb" x="355" y="633">Ya</text><path class="ln" d="M635,640 L690,640"/><path class="ln" d="M230,674 L230,706" marker-end="url(#ma)"/><text class="lb" x="254" y="693">Tidak</text><path class="ln" d="M330,740 L439,740" marker-end="url(#ma)"/><text class="lb" x="362" y="733">Tidak</text><path class="ln" d="M641,740 L690,740"/><path class="ln" d="M230,774 L230,808" marker-end="url(#ma)"/><text class="lb" x="248" y="793">Ya</text><path class="ln" d="M230,854 L230,887" marker-end="url(#ma)"/><path class="ln" d="M690,740 L690,180 L351,180" marker-end="url(#ma)"/><rect class="term" x="165.0" y="11" width="130" height="38" rx="19"/><text class="tw" x="230" y="34.5">Mulai</text><rect class="box" x="100.0" y="77.0" width="260" height="46" rx="3"/><text class="t" x="230" y="96.5">Isi 10 produk, nolkan total,</text><text class="t" x="230" y="112.5">muat data_toko.txt</text><polygon class="io" points="129.0,157.0 351.0,157.0 331.0,203.0 109.0,203.0"/><text class="t" x="230" y="184.5">Tampilkan dashboard</text><polygon class="io" points="129.0,231.0 351.0,231.0 331.0,277.0 109.0,277.0"/><text class="t" x="230" y="258.5">Input pilihan menu</text><polygon class="dec" points="230,306.0 330.0,340 230,374.0 130.0,340"/><text class="t td" x="230" y="344.5">Pilihan = 1?</text><rect class="box" x="445.0" y="317.0" width="190" height="46" rx="3"/><text class="t" x="540" y="344.5">Transaksi baru</text><polygon class="dec" points="230,406.0 330.0,440 230,474.0 130.0,440"/><text class="t td" x="230" y="444.5">Pilihan = 2?</text><rect class="box" x="445.0" y="417.0" width="190" height="46" rx="3"/><text class="t" x="540" y="444.5">Tampilkan katalog</text><polygon class="dec" points="230,506.0 330.0,540 230,574.0 130.0,540"/><text class="t td" x="230" y="544.5">Pilihan = 3?</text><rect class="box" x="445.0" y="517.0" width="190" height="46" rx="3"/><text class="t" x="540" y="544.5">Cari produk</text><polygon class="dec" points="230,606.0 330.0,640 230,674.0 130.0,640"/><text class="t td" x="230" y="644.5">Pilihan = 4?</text><rect class="box" x="445.0" y="617.0" width="190" height="46" rx="3"/><text class="t" x="540" y="644.5">Laporan penjualan</text><polygon class="dec" points="230,706.0 330.0,740 230,774.0 130.0,740"/><text class="t td" x="230" y="744.5">Pilihan = 5?</text><polygon class="io" points="459.0,717.0 641.0,717.0 621.0,763.0 439.0,763.0"/><text class="t" x="540" y="744.5">"Menu tidak tersedia"</text><polygon class="io" points="129.0,808.0 351.0,808.0 331.0,854.0 109.0,854.0"/><text class="t" x="230" y="835.5">"Sistem ditutup"</text><rect class="term" x="165.0" y="887" width="130" height="38" rx="19"/><text class="tw" x="230" y="910.5">Selesai</text></svg></div>
+    <div class="panel" id="f2" hidden><svg class="flow" viewBox="0 0 720 1090" role="img" aria-label="Flowchart transaksi" xmlns="http://www.w3.org/2000/svg"><defs><marker id="ta" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker></defs><path class="ln" d="M230,49 L230,77" marker-end="url(#ta)"/><path class="ln" d="M230,123 L230,153" marker-end="url(#ta)"/><path class="ln" d="M230,199 L230,229" marker-end="url(#ta)"/><path class="ln" d="M230,275 L230,306" marker-end="url(#ta)"/><path class="ln" d="M330,340 L455,340" marker-end="url(#ta)"/><text class="lb" x="355" y="333">Ya</text><path class="ln" d="M540,374 L540,401" marker-end="url(#ta)"/><text class="lb" x="565" y="392">Tidak</text><path class="ln" d="M625,340 L690,340"/><text class="lb" x="645" y="333">Ya</text><path class="ln" d="M540,447 L540,482" marker-end="url(#ta)"/><path class="ln" d="M540,542 L540,571" marker-end="url(#ta)"/><text class="lb" x="558" y="561">Ya</text><path class="ln" d="M615,512 L690,512"/><text class="lb" x="640" y="505">Tidak</text><path class="ln" d="M230,374 L230,592" marker-end="url(#ta)"/><text class="lb" x="254" y="396">Tidak</text><path class="ln" d="M330,626 L380,626 L380,660 L445,660" marker-end="url(#ta)"/><text class="lb" x="352" y="619">Ya</text><path class="ln" d="M615,660 L640,660 L640,590 L605,590" marker-end="url(#ta)"/><path class="ln" d="M230,660 L230,692" marker-end="url(#ta)"/><text class="lb" x="254" y="679">Tidak</text><path class="ln" d="M330,726 L445,726" marker-end="url(#ta)"/><text class="lb" x="355" y="719">Ya</text><path class="ln" d="M635,726 L690,726"/><path class="ln" d="M230,760 L230,792" marker-end="url(#ta)"/><text class="lb" x="254" y="779">Tidak</text><path class="ln" d="M330,826 L445,826" marker-end="url(#ta)"/><text class="lb" x="355" y="819">Ya</text><path class="ln" d="M635,826 L690,826"/><path class="ln" d="M230,860 L230,892" marker-end="url(#ta)"/><text class="lb" x="254" y="879">Tidak</text><path class="ln" d="M330,926 L439,926" marker-end="url(#ta)"/><text class="lb" x="362" y="919">Tidak</text><path class="ln" d="M641,926 L690,926"/><path class="ln" d="M230,960 L230,992" marker-end="url(#ta)"/><text class="lb" x="248" y="979">Ya</text><path class="ln" d="M351,1015 L410,1015" marker-end="url(#ta)"/><path class="ln" d="M670,1015 L690,1015"/><path class="ln" d="M690,1015 L690,176 L351,176" marker-end="url(#ta)"/><rect class="term" x="165.0" y="11" width="130" height="38" rx="19"/><text class="tw" x="230" y="34.5">Mulai</text><rect class="box" x="115.0" y="77.0" width="230" height="46" rx="3"/><text class="t" x="230" y="104.5">Kosongkan keranjang</text><polygon class="io" points="129.0,153.0 351.0,153.0 331.0,199.0 109.0,199.0"/><text class="t" x="230" y="172.5">Tampilkan produk,</text><text class="t" x="230" y="188.5">keranjang, dan total</text><polygon class="io" points="129.0,229.0 351.0,229.0 331.0,275.0 109.0,275.0"/><text class="t" x="230" y="256.5">Input perintah</text><polygon class="dec" points="230,306.0 330.0,340 230,374.0 130.0,340"/><text class="t td" x="230" y="344.5">= BAYAR?</text><polygon class="dec" points="540,306.0 625.0,340 540,374.0 455.0,340"/><text class="t td" x="540" y="336.5">Keranjang</text><text class="t td" x="540" y="352.5">kosong?</text><rect class="box" x="450.0" y="401.0" width="180" height="46" rx="3"/><text class="t" x="540" y="428.5">Proses pembayaran</text><polygon class="dec" points="540,482.0 615.0,512 540,542.0 465.0,512"/><text class="t td" x="540" y="516.5">Lunas?</text><rect class="term" x="475.0" y="571" width="130" height="38" rx="19"/><text class="tw" x="540" y="594.5">Selesai</text><polygon class="dec" points="230,592.0 330.0,626 230,660.0 130.0,626"/><text class="t td" x="230" y="630.5">= BATAL?</text><rect class="box" x="445.0" y="641.0" width="170" height="38" rx="3"/><text class="t" x="530" y="664.5">Transaksi dibatalkan</text><polygon class="dec" points="230,692.0 330.0,726 230,760.0 130.0,726"/><text class="t td" x="230" y="730.5">= HAPUS?</text><rect class="box" x="445.0" y="703.0" width="190" height="46" rx="3"/><text class="t" x="540" y="730.5">Hapus produk</text><polygon class="dec" points="230,792.0 330.0,826 230,860.0 130.0,826"/><text class="t td" x="230" y="830.5">= UBAH?</text><rect class="box" x="445.0" y="803.0" width="190" height="46" rx="3"/><text class="t" x="540" y="830.5">Ubah jumlah</text><polygon class="dec" points="230,892.0 330.0,926 230,960.0 130.0,926"/><text class="t td" x="230" y="922.5">Kode produk</text><text class="t td" x="230" y="938.5">ditemukan?</text><polygon class="io" points="459.0,903.0 641.0,903.0 621.0,949.0 439.0,949.0"/><text class="t" x="540" y="930.5">"Kode tidak ditemukan"</text><polygon class="io" points="129.0,992.0 351.0,992.0 331.0,1038.0 109.0,1038.0"/><text class="t" x="230" y="1011.5">Input jumlah</text><text class="t" x="230" y="1027.5">(1 sampai 100000)</text><rect class="box" x="410.0" y="992.0" width="260" height="46" rx="3"/><text class="t" x="540" y="1011.5">Jika stok cukup, masuk keranjang.</text><text class="t" x="540" y="1027.5">Jika tidak, tampilkan pesan.</text></svg></div>
+    <div class="panel" id="f3" hidden><svg class="flow" viewBox="0 0 720 1150" role="img" aria-label="Flowchart pembayaran" xmlns="http://www.w3.org/2000/svg"><defs><marker id="pa" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker></defs><path class="ln" d="M250,49 L250,77" marker-end="url(#pa)"/><path class="ln" d="M250,123 L250,150" marker-end="url(#pa)"/><path class="ln" d="M350,184 L475,184" marker-end="url(#pa)"/><text class="lb" x="375" y="177">Ya</text><path class="ln" d="M250,218 L250,246" marker-end="url(#pa)"/><text class="lb" x="274" y="236">Tidak</text><path class="ln" d="M350,280 L475,280" marker-end="url(#pa)"/><text class="lb" x="375" y="273">Ya</text><path class="ln" d="M250,314 L250,347" marker-end="url(#pa)"/><text class="lb" x="274" y="334">Tidak</text><path class="ln" d="M625,184 L660,184 L660,446 L365,446" marker-end="url(#pa)"/><path class="ln" d="M625,280 L660,280"/><path class="ln" d="M250,393 L250,423" marker-end="url(#pa)"/><path class="ln" d="M250,469 L250,507" marker-end="url(#pa)"/><path class="ln" d="M250,553 L250,580" marker-end="url(#pa)"/><path class="ln" d="M350,614 L475,614" marker-end="url(#pa)"/><text class="lb" x="375" y="607">Ya</text><path class="ln" d="M250,648 L250,680" marker-end="url(#pa)"/><text class="lb" x="274" y="668">Tidak</text><path class="ln" d="M350,714 L454,714" marker-end="url(#pa)"/><text class="lb" x="375" y="707">Ya</text><path class="ln" d="M250,748 L250,780" marker-end="url(#pa)"/><text class="lb" x="274" y="768">Tidak</text><path class="ln" d="M350,814 L454,814" marker-end="url(#pa)"/><text class="lb" x="375" y="807">Ya</text><path class="ln" d="M646,714 L690,714"/><path class="ln" d="M646,814 L690,814 L690,530 L371,530" marker-end="url(#pa)"/><path class="ln" d="M250,848 L250,887" marker-end="url(#pa)"/><text class="lb" x="274" y="872">Tidak</text><path class="ln" d="M250,933 L250,967" marker-end="url(#pa)"/><path class="ln" d="M250,1013 L250,1039" marker-end="url(#pa)"/><path class="ln" d="M250,1085 L250,1105" marker-end="url(#pa)"/><rect class="term" x="185.0" y="11" width="130" height="38" rx="19"/><text class="tw" x="250" y="34.5">Mulai</text><rect class="box" x="135.0" y="77.0" width="230" height="46" rx="3"/><text class="t" x="250" y="104.5">Hitung subtotal</text><polygon class="dec" points="250,150.0 350.0,184 250,218.0 150.0,184"/><text class="t td" x="250" y="180.5">subtotal</text><text class="t td" x="250" y="196.5">≥ 100.000?</text><rect class="box" x="475.0" y="161.0" width="150" height="46" rx="3"/><text class="t" x="550" y="188.5">persen = 10</text><polygon class="dec" points="250,246.0 350.0,280 250,314.0 150.0,280"/><text class="t td" x="250" y="276.5">subtotal</text><text class="t td" x="250" y="292.5">≥ 50.000?</text><rect class="box" x="475.0" y="257.0" width="150" height="46" rx="3"/><text class="t" x="550" y="284.5">persen = 5</text><rect class="box" x="135.0" y="347.0" width="230" height="46" rx="3"/><text class="t" x="250" y="374.5">persen = 0</text><rect class="box" x="105.0" y="423.0" width="290" height="46" rx="3"/><text class="t" x="250" y="442.5">potongan = subtotal × persen ÷ 100</text><text class="t" x="250" y="458.5">total = subtotal − potongan</text><polygon class="io" points="149.0,507.0 371.0,507.0 351.0,553.0 129.0,553.0"/><text class="t" x="250" y="534.5">Input uang diterima</text><polygon class="dec" points="250,580.0 350.0,614 250,648.0 150.0,614"/><text class="t td" x="250" y="618.5">uang = 0?</text><rect class="term" x="475.0" y="595" width="150" height="38" rx="19"/><text class="tw" x="550" y="618.5">Batal bayar</text><polygon class="dec" points="250,680.0 350.0,714 250,748.0 150.0,714"/><text class="t td" x="250" y="718.5">uang &lt; 0?</text><polygon class="io" points="474.0,691.0 646.0,691.0 626.0,737.0 454.0,737.0"/><text class="t" x="550" y="718.5">"Tidak boleh minus"</text><polygon class="dec" points="250,780.0 350.0,814 250,848.0 150.0,814"/><text class="t td" x="250" y="818.5">uang &lt; total?</text><polygon class="io" points="474.0,791.0 646.0,791.0 626.0,837.0 454.0,837.0"/><text class="t" x="550" y="818.5">"Kurang Rp …"</text><rect class="box" x="120.0" y="887.0" width="260" height="46" rx="3"/><text class="t" x="250" y="906.5">kembalian = uang − total</text><text class="t" x="250" y="922.5">kurangi stok, perbarui laporan</text><polygon class="io" points="149.0,967.0 371.0,967.0 351.0,1013.0 129.0,1013.0"/><text class="t" x="250" y="994.5">Cetak invoice</text><rect class="box" x="120.0" y="1039.0" width="260" height="46" rx="3"/><text class="t" x="250" y="1058.5">Catat riwayat, nomor + 1,</text><text class="t" x="250" y="1074.5">simpan data_toko.txt</text><rect class="term" x="185.0" y="1105" width="130" height="38" rx="19"/><text class="tw" x="250" y="1128.5">Selesai</text></svg></div>
+  </div>
+  <div class="aksi"><button class="btn garis" id="unduhFlow">Unduh diagram ini (SVG)</button></div>
+</section>
+
+<section id="algoritma">
+  <div class="judul">
+    <h2>Algoritma &amp; pseudocode</h2>
+    <p>Penjelasan logika dengan bahasa biasa, lalu versi pseudocode.</p>
+  </div>
+  <div class="dua">
+    <div>
+      <h3>Langkah kerja</h3>
+      <ol class="langkah">
+        <li>Program menyiapkan 10 produk (kode, nama, harga, stok) dalam array of record.</li>
+        <li>Kalau <code>data_toko.txt</code> ada, total penjualan, nomor transaksi, dan stok dimuat dari file itu.</li>
+        <li>Dashboard tampil dan pengguna memilih menu 1 sampai 5.</li>
+        <li>Pada transaksi, pengguna memilih produk lewat nomor atau kode, lalu mengisi jumlah. Jumlah ditolak kalau melebihi stok.</li>
+        <li>Isi keranjang bisa diubah, dihapus, atau dibatalkan sebelum dibayar.</li>
+        <li>Diskon dihitung dari subtotal: 10% mulai Rp 100.000, 5% mulai Rp 50.000, selain itu 0%.</li>
+        <li>Pembayaran diulang sampai uang cukup. Isi 0 untuk kembali ke keranjang.</li>
+        <li>Setelah lunas, stok berkurang, invoice tampil, riwayat dicatat, dan data disimpan.</li>
+      </ol>
+      <h3 style="margin-top:28px">Struktur data dan konsep</h3>
+      <ul>
+        <li><code>TProduk</code>: record berisi kode, nama, harga, stok.</li>
+        <li><code>Produk</code> dan <code>Keranjang</code>: array berindeks sama, masing-masing 10 elemen.</li>
+        <li>Perulangan <code>for</code> dan <code>repeat ... until</code>, percabangan <code>if</code> dan <code>case</code>.</li>
+        <li>Procedure, function, parameter <code>var</code>, dan deklarasi <code>forward</code>.</li>
+        <li>Baca tulis file teks dengan <code>try ... except</code>.</li>
+      </ul>
+    </div>
+<pre class="pseudo" id="pseudo">PROGRAM Tuni_Shop_POS
+
+INISIALISASI daftar 10 produk
+total_penjualan, total_diskon, item_terjual, jumlah_trx ← 0
+nomor_trx ← 1
+JIKA file data_toko.txt ada MAKA muat data
+
+ULANGI
+    TAMPILKAN dashboard
+    BACA pilihan
+    PILIH pilihan
+        "1": TransaksiBaru
+        "2": TampilkanKatalog
+        "3": CariProduk
+        "4": LaporanPenjualan
+        "5": TAMPILKAN "Sistem ditutup"
+        LAINNYA: TAMPILKAN "Menu tidak tersedia"
+SAMPAI pilihan = "5"
+
+
+PROSEDUR TransaksiBaru
+    kosongkan keranjang
+    selesai ← SALAH
+    ULANGI
+        TAMPILKAN produk, keranjang, total
+        BACA perintah
+        JIKA perintah = "BAYAR" MAKA
+            JIKA keranjang kosong MAKA TAMPILKAN pesan
+            SELAIN ITU selesai ← ProsesPembayaran
+        SELAIN JIKA perintah = "BATAL" MAKA selesai ← BENAR
+        SELAIN JIKA perintah = "HAPUS" MAKA HapusProduk
+        SELAIN JIKA perintah = "UBAH" MAKA UbahJumlah
+        SELAIN ITU
+            indeks ← CariProduk(perintah)
+            JIKA indeks = 0 MAKA TAMPILKAN "Kode tidak ditemukan"
+            SELAIN ITU
+                BACA jumlah (1..100000)
+                JIKA keranjang[indeks] + jumlah &gt; stok[indeks] MAKA
+                    TAMPILKAN "Stok tidak cukup"
+                SELAIN ITU
+                    keranjang[indeks] ← keranjang[indeks] + jumlah
+    SAMPAI selesai
+
+
+PROSEDUR HitungDiskon(subtotal)
+    JIKA subtotal ≥ 100000 MAKA persen ← 10
+    SELAIN JIKA subtotal ≥ 50000 MAKA persen ← 5
+    SELAIN ITU persen ← 0
+    potongan ← (subtotal × persen) DIV 100
+
+
+FUNGSI ProsesPembayaran
+    total ← subtotal − potongan
+    ULANGI
+        BACA uang
+        JIKA uang = 0 MAKA KEMBALIKAN SALAH
+        JIKA uang &lt; 0 ATAU uang &lt; total MAKA TAMPILKAN pesan
+    SAMPAI uang ≥ total
+    kembalian ← uang − total
+    kurangi stok sesuai keranjang
+    perbarui total penjualan, diskon, item, jumlah transaksi
+    cetak invoice
+    catat riwayat
+    nomor_trx ← nomor_trx + 1
+    simpan data
+    KEMBALIKAN BENAR</pre>
+  </div>
+  <div class="aksi"><button class="btn garis" id="unduhPseudo">Unduh pseudocode (TXT)</button></div>
+</section>
+
+<section id="laporan">
+  <div class="judul"><h2>Laporan project</h2><p>Laporan lengkap dalam format PDF.</p></div>
+  <div id="isiLaporan">
+    <div class="slot"><h3>Laporan belum diunggah</h3><p>Simpan file PDF sebagai <code>assets/laporan.pdf</code></p></div>
+  </div>
+</section>
+
+<section id="screenshot">
+  <div class="judul"><h2>Screenshot</h2><p>Hasil eksekusi program. Klik gambar untuk memperbesar.</p></div>
+  <div class="galeri" id="galeri"></div>
+</section>
+
+<section id="video">
+  <div class="judul"><h2>Video presentasi</h2><p>Penjelasan project dan cara kerja program.</p></div>
+  <div id="isiVideo">
+    <div class="slot"><h3>Video belum diunggah</h3><p>Simpan sebagai <code>assets/video-presentasi.mp4</code>, atau isi <code>youtube</code> di bagian DATA.</p></div>
+  </div>
+</section>
+
+<section id="pengujian">
+  <div class="judul">
+    <h2>Pengujian program</h2>
+    <p>Kolom hasil diambil dari menjalankan <code>kasir.pas</code> yang dikompilasi dengan Free Pascal 3.2.2. Setiap kasus bisa diulang di demo.</p>
+  </div>
+  <div class="saring" id="saring"></div>
+  <div class="tabel">
+    <table>
+      <thead><tr><th>No</th><th>Skenario</th><th>Input</th><th>Hasil program</th><th>Status</th></tr></thead>
+      <tbody id="uji"></tbody>
+    </table>
+  </div>
+</section>
+
+<section id="repository">
+  <div class="judul"><h2>Repository GitHub</h2><p>Semua kode project ada di satu repository.</p></div>
+  <h3 style="margin-bottom:14px">Bagaimana Pascal bisa jalan di browser</h3>
+  <ol class="alur">
+    <li><b>Push ke GitHub</b>GitHub Actions otomatis mulai membangun situs.</li>
+    <li><b>Kompilasi</b>Free Pascal mengubah <code>kasir.pas</code> menjadi program Linux 32-bit.</li>
+    <li><b>Kemas</b>Program dimasukkan ke Linux mini bersama BusyBox.</li>
+    <li><b>Jalankan</b>Emulator v86 menyalakannya di browser, layarnya tampil lewat xterm.js.</li>
+  </ol>
+  <div class="dua">
+<pre class="pohon">kasir-sederhana/
+├── kasir.pas        program utama
+├── index.html       website dokumentasi
+├── demo.html        emulator untuk demo
+├── build.sh         proses kompilasi
+├── init             skrip awal Linux mini
+├── assets/          laporan, video, screenshot
+└── .github/workflows/pages.yml</pre>
+    <div>
+      <p id="ketRepo">Link repository akan terisi otomatis setelah situs dibuka di GitHub Pages.</p>
+      <a class="btn" data-repo id="repoBtn" hidden target="_blank" rel="noopener">Buka repository</a>
+    </div>
+  </div>
+</section>
+
+<section id="unduhan">
+  <div class="judul"><h2>Pusat unduhan</h2></div>
+  <ul class="unduh">
+    <li><div><h3>Source code Pascal</h3><small>kasir.pas</small></div><a class="btn" href="kasir.pas" download data-pas>Unduh</a></li>
+    <li><div><h3>Pseudocode</h3><small>Berkas teks</small></div><button class="btn" data-klik="unduhPseudo">Unduh</button></li>
+    <li><div><h3>Flowchart</h3><small>Tiga diagram SVG</small></div><button class="btn" id="semuaFlow">Unduh</button></li>
+    <li data-file="assets/laporan.pdf"><div><h3>Laporan project</h3><small>PDF, belum diunggah</small></div></li>
+    <li data-file="assets/video-presentasi.mp4"><div><h3>Video presentasi</h3><small>MP4, belum diunggah</small></div></li>
+  </ul>
+</section>
+
+<footer>Tuni Shop, project akhir pemrograman. <span data-isi="nama"></span></footer>
+</main>
+
+<a class="btn kuning" id="naik" href="#beranda" hidden>Ke atas</a>
+<dialog id="zoom"><img alt=""><div><span></span><button class="btn kuning">Tutup</button></div></dialog>
+
+<script type="text/plain" id="sumber">program TUNI_SHOP_POS;
+
+{$mode objfpc}{$H+}
+
+uses
+  Crt, SysUtils;
+
+const
+  MAX_PRODUK = 10;
+
+type
+  TProduk = record
+    kode: string;
+    nama: string;
+    harga: Int64;
+    stok: Integer;
+  end;
+
+var
+  Produk: array[1..MAX_PRODUK] of TProduk;
+  Keranjang: array[1..MAX_PRODUK] of Integer;
+  JumlahTransaksi: Integer;
+  TotalPenjualan, TotalDiskon, TotalItemTerjual: Int64;
+  NomorTransaksi: Integer;
+  Pilihan: string;
+
+var
+  W, M: Integer;
+
+procedure Chip(bg, fg: Byte; teks: string);
+begin
+  TextBackground(bg);
+  TextColor(fg);
+  Write(teks);
+  TextBackground(Black);
+  TextColor(White);
+end;
+
+function Pas(teks: string; n: Integer): string;
+begin
+  Pas := Copy(teks + StringOfChar(' ', n), 1, n);
+end;
+
+procedure Blok(bg, fg: Byte; teks: string);
+begin
+  Write(StringOfChar(' ', M));
+  Chip(bg, fg, Pas(teks, W));
+  Writeln;
+end;
+
+procedure Sisi(bg, fg: Byte; kiri, kanan: string);
+begin
+  Blok(bg, fg, '  ' + Pas(kiri, W - 4 - Length(kanan)) + kanan);
+end;
+
+procedure Kartu(bg: Byte; judul, isi: string);
+begin
+  if bg <> Green then bg := LightGray;
+  Blok(bg, Black, '');
+  Sisi(bg, Black, judul, isi);
+  Blok(bg, Black, '');
+  Writeln;
+end;
+
+procedure Tanya(teks: string);
+begin
+  Write(StringOfChar(' ', M));
+  Chip(Blue, White, ' ' + teks + ' ');
+  Write(' ');
+end;
+
+procedure Tulis(warna: Byte; teks: string);
+var
+  bg: Byte;
+begin
+  if warna = LightRed then bg := Red
+  else if warna = LightGreen then bg := Green
+  else bg := Blue;
+  Blok(bg, White, '  ' + teks);
+end;
+
+function FormatRupiah(nilai: Int64): string;
+var
+  hasil: string;
+  i: Integer;
+begin
+  hasil := IntToStr(nilai);
+  i := Length(hasil) - 3;
+  while i > 0 do
+  begin
+    Insert('.', hasil, i + 1);
+    i := i - 3;
+  end;
+  FormatRupiah := 'Rp ' + hasil;
+end;
+
+function Ribuan(nilai: Int64): string;
+begin
+  Ribuan := Copy(FormatRupiah(nilai), 4, 30);
+end;
+
+function Pola(c: Char): string;
+const
+  DIGIT: array['0'..'9'] of string = (
+    '111101101101111', '010110010010111', '111001111100111',
+    '111001111001111', '101101111001001', '111100111001111',
+    '111100111101111', '111001001001001', '111101111101111',
+    '111101111001111');
+begin
+  case c of
+    '0'..'9': Pola := DIGIT[c];
+    'T': Pola := '111010010010010';
+    'U': Pola := '101101101101111';
+    'N': Pola := '110101101101101';
+    'I': Pola := '111010010010111';
+    'S': Pola := '111100111001111';
+    'H': Pola := '101101111101101';
+    'O': Pola := '111101101101111';
+    'P': Pola := '111101111100100';
+  else
+    Pola := '000000000000000';
+  end;
+end;
+
+procedure Titik(nyala: Boolean; bg, warna: Byte; lebar: Integer);
+begin
+  if nyala then bg := warna;
+  Chip(bg, White, StringOfChar(' ', lebar));
+end;
+
+{ huruf dan angka raksasa dari blok warna }
+procedure Besar(teks: string; bg, warna: Byte);
+var
+  baris, i, k, s, n, sisa: Integer;
+  p: string;
+begin
+  n := -1;
+  for i := 1 to Length(teks) do
+    if (teks[i] = '.') or (teks[i] = ' ') then n := n + 2
+    else n := n + 4;
+
+  if n > W then
+  begin
+    Blok(bg, warna, '  ' + teks);
+    Exit;
+  end;
+
+  s := 2;
+  if n * 2 > W - 2 then s := 1;
+  sisa := (W - n * s) div 2;
+
+  for baris := 0 to 4 do
+  begin
+    Write(StringOfChar(' ', M));
+    Titik(False, bg, warna, sisa);
+    for i := 1 to Length(teks) do
+    begin
+      if (teks[i] = '.') or (teks[i] = ' ') then
+        Titik((teks[i] = '.') and (baris = 4), bg, warna, s)
+      else
+      begin
+        p := Pola(teks[i]);
+        for k := 1 to 3 do
+          Titik(p[baris * 3 + k] = '1', bg, warna, s);
+      end;
+      if i < Length(teks) then Titik(False, bg, warna, s);
+    end;
+    Titik(False, bg, warna, W - sisa - n * s);
+    Writeln;
+  end;
+end;
+
+procedure Layar(judul: string; nilai: Int64; bg: Byte);
+begin
+  Blok(bg, Black, '');
+  Sisi(bg, Black, judul, 'Rupiah');
+  Blok(bg, Black, '');
+  Besar(Ribuan(nilai), bg, Black);
+  Blok(bg, Black, '');
+end;
+
+procedure Header(judul: string);
+begin
+  TextBackground(Black);
+  TextColor(White);
+  ClrScr;
+  Writeln;
+  Blok(Blue, White, '');
+  Sisi(Blue, Yellow, 'TUNI SHOP', 'ONLINE');
+  Sisi(Blue, White, judul, '');
+  Blok(Blue, White, '');
+  Writeln;
+end;
+
+procedure Jeda;
+begin
+  Writeln;
+  Write(StringOfChar(' ', M));
+  Chip(LightGray, Black, ' ENTER ');
+  Write(' untuk lanjut ');
+  ReadLn;
+end;
+
+function InputAngka(pesan: string): Int64;
+var
+  teks: string;
+  nilai: Int64;
+  errorCode: Integer;
+begin
+  repeat
+    Tanya(pesan);
+    ReadLn(teks);
+    Val(Trim(teks), nilai, errorCode);
+    if errorCode <> 0 then
+      Tulis(LightRed, 'Input harus berupa angka.');
+  until errorCode = 0;
+  InputAngka := nilai;
+end;
+
+function InputJumlah(pesan: string): Integer;
+var
+  nilai: Int64;
+begin
+  repeat
+    nilai := InputAngka(pesan);
+    if (nilai < 1) or (nilai > 100000) then
+      Tulis(LightRed, 'Jumlah harus 1 sampai 100000.');
+  until (nilai >= 1) and (nilai <= 100000);
+  InputJumlah := nilai;
+end;
+
+procedure IsiProduk(i: Integer; kode, nama: string;
+  harga: Int64; stok: Integer);
+begin
+  Produk[i].kode := kode;
+  Produk[i].nama := nama;
+  Produk[i].harga := harga;
+  Produk[i].stok := stok;
+end;
+
+procedure InisialisasiProduk;
+begin
+  IsiProduk(1, 'P001', 'Indomie Goreng', 3500, 500);
+  IsiProduk(2, 'P002', 'Aqua 600 ml', 4000, 300);
+  IsiProduk(3, 'P003', 'Roti Cokelat', 5000, 100);
+  IsiProduk(4, 'P004', 'Kopi Sachet', 2500, 400);
+  IsiProduk(5, 'P005', 'Susu UHT', 6000, 150);
+  IsiProduk(6, 'P006', 'Teh Botol', 5000, 200);
+  IsiProduk(7, 'P007', 'Biskuit', 7500, 120);
+  IsiProduk(8, 'P008', 'Minyak Goreng', 18000, 80);
+  IsiProduk(9, 'P009', 'Gula Pasir', 16000, 90);
+  IsiProduk(10, 'P010', 'Beras 5 Kg', 75000, 40);
+end;
+
+function CariProduk(kodeCari: string): Integer;
+var
+  i, n: Integer;
+begin
+  n := StrToIntDef(kodeCari, 0);
+  if (n >= 1) and (n <= MAX_PRODUK) then
+  begin
+    CariProduk := n;
+    Exit;
+  end;
+
+  CariProduk := 0;
+  for i := 1 to MAX_PRODUK do
+    if UpperCase(Produk[i].kode) = UpperCase(kodeCari) then
+    begin
+      CariProduk := i;
+      Exit;
+    end;
+end;
+
+procedure JudulTabel;
+begin
+  Blok(Blue, White, ' KODE  ' + Pas('PRODUK', W - 22) +
+    Format('%10s%5s', ['HARGA', 'STOK']));
+end;
+
+procedure BarisProduk(i: Integer);
+var
+  bg, fg: Byte;
+begin
+  bg := Black;
+  fg := White;
+  if Odd(i) then
+  begin
+    bg := LightGray;
+    fg := Black;
+  end;
+  Blok(bg, fg, ' ' + Pas(Produk[i].kode, 6) +
+    Pas(Produk[i].nama, W - 22) +
+    Format('%10s%5d', [Ribuan(Produk[i].harga), Produk[i].stok]));
+end;
+
+procedure TampilkanKatalog;
+var
+  i: Integer;
+begin
+  Header('Katalog');
+  JudulTabel;
+  for i := 1 to MAX_PRODUK do
+    BarisProduk(i);
+end;
+
+procedure CariProdukNama;
+var
+  kata: string;
+  i, ditemukan: Integer;
+begin
+  Header('Cari Produk');
+  Tanya('Nama / kode');
+  ReadLn(kata);
+  kata := UpperCase(Trim(kata));
+  ditemukan := 0;
+
+  Writeln;
+  JudulTabel;
+  for i := 1 to MAX_PRODUK do
+    if (Pos(kata, UpperCase(Produk[i].nama)) > 0) or
+       (Pos(kata, UpperCase(Produk[i].kode)) > 0) then
+    begin
+      Inc(ditemukan);
+      BarisProduk(i);
+    end;
+
+  if ditemukan = 0 then
+    Tulis(LightRed, 'Produk tidak ditemukan.');
+  Jeda;
+end;
+
+function HitungSubtotal: Int64;
+var
+  i: Integer;
+  hasil: Int64;
+begin
+  hasil := 0;
+  for i := 1 to MAX_PRODUK do
+    hasil := hasil + (Produk[i].harga * Keranjang[i]);
+  HitungSubtotal := hasil;
+end;
+
+function HitungItem: Integer;
+var
+  i, hasil: Integer;
+begin
+  hasil := 0;
+  for i := 1 to MAX_PRODUK do
+    hasil := hasil + Keranjang[i];
+  HitungItem := hasil;
+end;
+
+procedure HitungDiskon(subtotal: Int64;
+  var persen: Integer; var potongan: Int64); forward;
+
+procedure Sel(r, lbr: Integer);
+begin
+  if r = 0 then
+    Chip(Blue, White, Pas(' NO  PRODUK', lbr))
+  else if r <= MAX_PRODUK then
+    Chip(LightGray, Black, Pas(Format(' %2d  %s', [r, Produk[r].nama]),
+      lbr - 10) + Format('%9s ', [Ribuan(Produk[r].harga)]))
+  else
+    Chip(LightGray, Black, Pas('', lbr));
+end;
+
+procedure TampilkanKeranjang;
+var
+  i, n, r, lk, lr, persen: Integer;
+  potongan: Int64;
+  isi: array[1..12] of string;
+
+  procedure SelKanan(k: Integer);
+  begin
+    if k = 0 then
+      Chip(Green, Black, Pas(' KERANJANG  ' +
+        IntToStr(HitungItem) + ' item', lr))
+    else if k <= n then
+      Chip(LightGray, Black, Pas(isi[k], lr))
+    else
+      Chip(LightGray, Black, Pas('', lr));
+  end;
+
+begin
+  HitungDiskon(HitungSubtotal, persen, potongan);
+  lk := W;
+  lr := W;
+  if W >= 60 then
+  begin
+    lk := (W - 2) div 2;
+    lr := W - lk - 2;
+  end;
+
+  n := 0;
+  for i := 1 to MAX_PRODUK do
+    if Keranjang[i] > 0 then
+    begin
+      Inc(n);
+      isi[n] := Pas(Format('%3dx %s', [Keranjang[i], Produk[i].nama]),
+        lr - 10) + Format('%9s ', [Ribuan(Produk[i].harga * Keranjang[i])]);
+    end;
+
+  if n = 0 then
+  begin
+    n := 1;
+    isi[1] := '  belum ada barang';
+  end;
+
+  if persen > 0 then
+  begin
+    Inc(n);
+    isi[n] := Pas('  Diskon ' + IntToStr(persen) + '%', lr - 10) +
+      Format('%9s ', ['-' + Ribuan(potongan)]);
+  end;
+
+  if W >= 60 then
+  begin
+    i := MAX_PRODUK;
+    if n > i then i := n;
+    for r := 0 to i do
+    begin
+      Write(StringOfChar(' ', M));
+      Sel(r, lk);
+      Write('  ');
+      SelKanan(r);
+      Writeln;
+    end;
+  end
+  else
+  begin
+    for r := 0 to MAX_PRODUK do
+    begin
+      Write(StringOfChar(' ', M));
+      Sel(r, lk);
+      Writeln;
+    end;
+    Writeln;
+    for r := 0 to n do
+    begin
+      Write(StringOfChar(' ', M));
+      SelKanan(r);
+      Writeln;
+    end;
+  end;
+
+  Writeln;
+  Layar('TOTAL', HitungSubtotal - potongan, Green);
+end;
+
+procedure Aksi;
+const
+  NAMA: array[1..4] of string = ('UBAH', 'HAPUS', 'BAYAR', 'BATAL');
+  WARNA: array[1..4] of Byte = (Blue, Brown, Green, Red);
+var
+  r, k, b: Integer;
+begin
+  b := (W - 3) div 4;
+  for r := 1 to 3 do
+  begin
+    Write(StringOfChar(' ', M));
+    for k := 1 to 4 do
+    begin
+      if r = 2 then
+        Chip(WARNA[k], White, Pas(StringOfChar(' ',
+          (b - Length(NAMA[k])) div 2) + NAMA[k], b))
+      else
+        Chip(WARNA[k], White, StringOfChar(' ', b));
+      if k < 4 then Write(' ');
+    end;
+    Writeln;
+  end;
+end;
+
+procedure TambahProduk(indeks, jumlah: Integer);
+begin
+  if Keranjang[indeks] + jumlah > Produk[indeks].stok then
+  begin
+    Tulis(LightRed, 'Stok tidak cukup. Stok: ' +
+      IntToStr(Produk[indeks].stok));
+    Exit;
+  end;
+
+  Keranjang[indeks] := Keranjang[indeks] + jumlah;
+  Tulis(LightGreen, 'Masuk keranjang.');
+end;
+
+procedure HapusProduk;
+var
+  kodeHapus: string;
+  indeks: Integer;
+begin
+  Tanya('Kode dihapus');
+  ReadLn(kodeHapus);
+  indeks := CariProduk(Trim(kodeHapus));
+
+  if indeks = 0 then
+    Tulis(LightRed, 'Kode tidak ditemukan.')
+  else if Keranjang[indeks] = 0 then
+    Tulis(LightRed, 'Produk tidak ada di keranjang.')
+  else
+  begin
+    Keranjang[indeks] := 0;
+    Tulis(LightGreen, 'Produk dihapus.');
+  end;
+end;
+
+procedure UbahJumlah;
+var
+  kodeUbah: string;
+  indeks: Integer;
+  jumlahBaru: Int64;
+begin
+  Tanya('Kode produk');
+  ReadLn(kodeUbah);
+  indeks := CariProduk(Trim(kodeUbah));
+
+  if indeks = 0 then
+  begin
+    Tulis(LightRed, 'Produk tidak ditemukan.');
+    Exit;
+  end;
+
+  if Keranjang[indeks] = 0 then
+  begin
+    Tulis(LightRed, 'Produk belum ada di keranjang.');
+    Exit;
+  end;
+
+  Writeln('Jumlah sekarang: ', Keranjang[indeks]);
+  jumlahBaru := InputAngka('Jumlah baru (0 = hapus): ');
+
+  if (jumlahBaru < 0) or (jumlahBaru > Produk[indeks].stok) then
+  begin
+    Tulis(LightRed, 'Jumlah tidak valid / stok kurang.');
+    Exit;
+  end;
+
+  Keranjang[indeks] := jumlahBaru;
+  Tulis(LightGreen, 'Keranjang diperbarui.');
+end;
+
+procedure HitungDiskon(subtotal: Int64;
+  var persen: Integer; var potongan: Int64);
+begin
+  if subtotal >= 100000 then
+    persen := 10
+  else if subtotal >= 50000 then
+    persen := 5
+  else
+    persen := 0;
+
+  potongan := (subtotal * persen) div 100;
+end;
+
+function LokasiData(nama: string): string;
+begin
+  LokasiData := ExtractFilePath(ParamStr(0)) + nama;
+end;
+
+procedure SimpanData;
+var
+  f: TextFile;
+  i: Integer;
+begin
+  try
+    AssignFile(f, LokasiData('data_toko.tmp'));
+    Rewrite(f);
+    Writeln(f, JumlahTransaksi);
+    Writeln(f, NomorTransaksi);
+    Writeln(f, TotalPenjualan);
+    Writeln(f, TotalDiskon);
+    Writeln(f, TotalItemTerjual);
+    for i := 1 to MAX_PRODUK do
+      Writeln(f, Produk[i].stok);
+    CloseFile(f);
+    if not RenameFile(LokasiData('data_toko.tmp'),
+      LokasiData('data_toko.txt')) then
+      Tulis(LightRed, 'Data gagal disimpan.');
+  except
+    Tulis(LightRed, 'Data gagal disimpan.');
+  end;
+end;
+
+procedure MuatData;
+var
+  f: TextFile;
+  i: Integer;
+begin
+  if not FileExists(LokasiData('data_toko.txt')) then Exit;
+  try
+    AssignFile(f, LokasiData('data_toko.txt'));
+    Reset(f);
+    Readln(f, JumlahTransaksi);
+    Readln(f, NomorTransaksi);
+    Readln(f, TotalPenjualan);
+    Readln(f, TotalDiskon);
+    Readln(f, TotalItemTerjual);
+    for i := 1 to MAX_PRODUK do
+      Readln(f, Produk[i].stok);
+    CloseFile(f);
+  except
+    Writeln('data_toko.txt rusak. Hapus file itu lalu jalankan lagi.');
+    Halt(1);
+  end;
+end;
+
+procedure CatatRiwayat(total: Int64);
+var
+  f: TextFile;
+begin
+  try
+    AssignFile(f, LokasiData('riwayat.txt'));
+    if FileExists(LokasiData('riwayat.txt')) then
+      Append(f)
+    else
+      Rewrite(f);
+    Writeln(f, 'TRX-', Format('%.6d', [NomorTransaksi]), '  ',
+      FormatDateTime('yyyy-mm-dd hh:nn', Now), '  ', FormatRupiah(total));
+    CloseFile(f);
+  except
+    Tulis(LightRed, 'Riwayat gagal dicatat.');
+  end;
+end;
+
+procedure Struk(kiri, kanan: string);
+begin
+  Blok(LightGray, Black, ' ' + Pas(kiri, 14) + Format('%20s', [kanan]));
+end;
+
+procedure CetakInvoice(subtotal, potongan, totalBayar,
+  uangDiterima, kembalian: Int64; persen: Integer);
+var
+  i, lamaW, lamaM: Integer;
+begin
+  Header('Bukti Pembayaran');
+  lamaW := W;
+  lamaM := M;
+  M := M + (W - 36) div 2;
+  W := 36;
+  Blok(LightGray, Black, '');
+  Blok(LightGray, Black, '             TUNI SHOP');
+  Struk('No', 'TRX-' + Format('%.6d', [NomorTransaksi]));
+  Struk('Metode', 'TUNAI');
+  Struk('Status', 'LUNAS');
+  Blok(LightGray, Black, '');
+
+  for i := 1 to MAX_PRODUK do
+    if Keranjang[i] > 0 then
+    begin
+      Blok(LightGray, Black, ' ' + Produk[i].nama);
+      Struk('  ' + IntToStr(Keranjang[i]) + ' x ' +
+        Copy(FormatRupiah(Produk[i].harga), 4, 20),
+        FormatRupiah(Produk[i].harga * Keranjang[i]));
+    end;
+
+  Blok(LightGray, Black, '');
+  Struk('Subtotal', FormatRupiah(subtotal));
+  Struk('Diskon ' + IntToStr(persen) + '%', '-' + FormatRupiah(potongan));
+  Struk('TOTAL BAYAR', FormatRupiah(totalBayar));
+  Struk('Tunai', FormatRupiah(uangDiterima));
+  Blok(LightGray, Black, '');
+  Blok(LightGray, Black, '   Terima kasih telah berbelanja');
+  Blok(LightGray, Black, '');
+  W := lamaW;
+  M := lamaM;
+  Writeln;
+  Layar('KEMBALIAN', kembalian, Green);
+end;
+
+function ProsesPembayaran: Boolean;
+var
+  subtotal, potongan, totalBayar: Int64;
+  uangDiterima, kembalian: Int64;
+  persen, i: Integer;
+begin
+  ProsesPembayaran := False;
+  subtotal := HitungSubtotal;
+  HitungDiskon(subtotal, persen, potongan);
+  totalBayar := subtotal - potongan;
+
+  Header('Pembayaran');
+  Kartu(Blue, 'Subtotal', FormatRupiah(subtotal));
+  Kartu(Magenta, 'Diskon ' + IntToStr(persen) + '%',
+    FormatRupiah(potongan));
+  Layar('TOTAL BAYAR', totalBayar, Green);
+
+  repeat
+    uangDiterima := InputAngka('Uang (0 = batal): ');
+    if uangDiterima = 0 then Exit;
+    if uangDiterima < 0 then
+      Tulis(LightRed, 'Tidak boleh minus.')
+    else if uangDiterima < totalBayar then
+      Tulis(LightRed, 'Kurang ' +
+        FormatRupiah(totalBayar - uangDiterima));
+  until uangDiterima >= totalBayar;
+
+  kembalian := uangDiterima - totalBayar;
+
+  for i := 1 to MAX_PRODUK do
+  begin
+    Produk[i].stok := Produk[i].stok - Keranjang[i];
+    TotalItemTerjual := TotalItemTerjual + Keranjang[i];
+  end;
+
+  Inc(JumlahTransaksi);
+  TotalPenjualan := TotalPenjualan + totalBayar;
+  TotalDiskon := TotalDiskon + potongan;
+
+  CetakInvoice(subtotal, potongan, totalBayar,
+    uangDiterima, kembalian, persen);
+
+  CatatRiwayat(totalBayar);
+  Inc(NomorTransaksi);
+  SimpanData;
+  ProsesPembayaran := True;
+  Jeda;
+end;
+
+procedure TransaksiBaru;
+var
+  perintah: string;
+  indeks, jumlah: Integer;
+  selesai: Boolean;
+begin
+  FillChar(Keranjang, SizeOf(Keranjang), 0);
+  selesai := False;
+
+  repeat
+    Header('Transaksi TRX-' + Format('%.6d', [NomorTransaksi]));
+    TampilkanKeranjang;
+    Writeln;
+    Aksi;
+    Writeln;
+    Tanya('No/Kode/Perintah');
+    ReadLn(perintah);
+    perintah := UpperCase(Trim(perintah));
+
+    if perintah = 'BAYAR' then
+    begin
+      if HitungItem = 0 then
+      begin
+        Tulis(LightRed, 'Keranjang masih kosong.');
+        Jeda;
+      end
+      else
+      begin
+        selesai := ProsesPembayaran;
+      end;
+    end
+    else if perintah = 'BATAL' then
+    begin
+      Tulis(LightRed, 'Transaksi dibatalkan.');
+      Jeda;
+      selesai := True;
+    end
+    else if perintah = 'HAPUS' then
+    begin
+      HapusProduk;
+      Jeda;
+    end
+    else if perintah = 'UBAH' then
+    begin
+      UbahJumlah;
+      Jeda;
+    end
+    else
+    begin
+      indeks := CariProduk(perintah);
+      if indeks = 0 then
+        Tulis(LightRed, 'Kode tidak ditemukan.')
+      else
+      begin
+        Writeln;
+        Kartu(Blue, Produk[indeks].nama,
+          FormatRupiah(Produk[indeks].harga) + '   stok ' +
+          IntToStr(Produk[indeks].stok));
+        jumlah := InputJumlah('Jumlah: ');
+        TambahProduk(indeks, jumlah);
+      end;
+      Jeda;
+    end;
+  until selesai;
+end;
+
+procedure LaporanPenjualan;
+begin
+  Header('Laporan Penjualan');
+  Kartu(Green, 'Total pendapatan', FormatRupiah(TotalPenjualan));
+  Kartu(Blue, 'Transaksi berhasil', IntToStr(JumlahTransaksi));
+  Kartu(Magenta, 'Item terjual', IntToStr(TotalItemTerjual));
+  Kartu(Brown, 'Total diskon', FormatRupiah(TotalDiskon));
+  Blok(Black, DarkGray, ' Tersimpan di data_toko.txt');
+  Jeda;
+end;
+
+procedure Ubin(w1: Byte; t1: string; w2: Byte; t2: string);
+var
+  r, b: Integer;
+begin
+  b := (W - 2) div 2;
+  for r := 1 to 3 do
+  begin
+    if r <> 2 then
+    begin
+      Write(StringOfChar(' ', M));
+      Chip(w1, White, Pas('', b));
+      Write('  ');
+      Chip(w2, White, Pas('', W - b - 2));
+    end
+    else
+    begin
+      Write(StringOfChar(' ', M));
+      Chip(w1, White, Pas('  ' + t1, b));
+      Write('  ');
+      Chip(w2, White, Pas('  ' + t2, W - b - 2));
+    end;
+    Writeln;
+  end;
+  Writeln;
+end;
+
+procedure Dashboard;
+begin
+  TextBackground(Black);
+  TextColor(White);
+  ClrScr;
+  Writeln;
+  Blok(Blue, White, '');
+  Besar('TUNI SHOP', Blue, LightGray);
+  Blok(Blue, White, '');
+  Blok(Blue, Yellow, StringOfChar(' ', (W - 26) div 2) +
+    'KASIR MINI MARKET * ONLINE');
+  Blok(Blue, White, '');
+  Writeln;
+  Kartu(Green, 'Pendapatan (' + IntToStr(JumlahTransaksi) +
+    ' transaksi)', FormatRupiah(TotalPenjualan));
+  Ubin(Green, '1  Transaksi', Blue, '2  Katalog');
+  Ubin(Blue, '3  Cari', Blue, '4  Laporan');
+  Blok(Red, White, '');
+  Blok(Red, White, '  5  Keluar');
+  Blok(Red, White, '');
+  Writeln;
+end;
+
+begin
+  W := ScreenWidth - 4;
+  if W > 68 then W := 68;
+  if W < 36 then W := 36;
+  M := (ScreenWidth - W) div 2;
+  if M < 0 then M := 0;
+
+  InisialisasiProduk;
+  JumlahTransaksi := 0;
+  TotalPenjualan := 0;
+  TotalDiskon := 0;
+  TotalItemTerjual := 0;
+  NomorTransaksi := 1;
+
+  MuatData;
+
+  repeat
+    Dashboard;
+    Tanya('Pilih menu');
+    ReadLn(Pilihan);
+
+    case Trim(Pilihan) of
+      '1': TransaksiBaru;
+      '2':
+        begin
+          TampilkanKatalog;
+          Jeda;
+        end;
+      '3': CariProdukNama;
+      '4': LaporanPenjualan;
+      '5': Writeln('Sistem ditutup. Sampai jumpa!');
+    else
+      begin
+        Tulis(LightRed, 'Menu tidak tersedia.');
+        Jeda;
+      end;
+    end;
+  until Trim(Pilihan) = '5';
+end.
+</script>
+<script>
+const $ = (s, el = document) => el.querySelector(s);
+const $$ = (s, el = document) => [...el.querySelectorAll(s)];
+const buat = (tag, attr = {}, ...isi) => { const e = Object.assign(document.createElement(tag), attr); e.append(...isi); return e; };
+const ada = (u) => fetch(u, { method: "HEAD" }).then((r) => r.ok).catch(() => false);
+const unduh = (nama, isi, tipe = "text/plain") => {
+  const a = buat("a", { href: URL.createObjectURL(new Blob([isi], { type: tipe })), download: nama });
+  document.body.append(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+};
+
+/* identitas */
+$$("[data-isi]").forEach((e) => (e.textContent = DATA[e.dataset.isi] || ""));
+(() => {
+  const teks = DATA.nim || "TUNISHOP2026";
+  let x = 0, bar = "";
+  for (let i = 0; i < 46; i++) {
+    const w = 1 + ((teks.charCodeAt(i % teks.length) * (i + 3)) % 3);
+    bar += `<rect x="${x}" width="${w}" height="40"/>`; x += w + 2;
+  }
+  $("#barcode").innerHTML = `<svg viewBox="0 0 ${x} 40" preserveAspectRatio="none" fill="#1b1d29">${bar}</svg>`;
+})();
+
+/* repository */
+let repo = DATA.github;
+if (!repo && location.hostname.endsWith(".github.io"))
+  repo = `https://github.com/${location.hostname.split(".")[0]}/${location.pathname.split("/")[1] || location.hostname}`;
+if (repo) {
+  $$("[data-repo]").forEach((a) => { a.href = repo; a.target = "_blank"; a.rel = "noopener"; a.hidden = false; });
+  $("#ketRepo").textContent = repo;
+}
+
+/* tema */
+const tombolTema = $("#tema");
+const setTema = (t) => {
+  document.documentElement.dataset.tema = t;
+  tombolTema.textContent = t === "dark" ? "Terang" : "Gelap";
+  tombolTema.setAttribute("aria-label", "Ganti ke mode " + tombolTema.textContent.toLowerCase());
+};
+setTema(document.documentElement.dataset.tema || "light");
+tombolTema.onclick = () => {
+  const t = document.documentElement.dataset.tema === "dark" ? "light" : "dark";
+  setTema(t); try { localStorage.setItem("tema", t); } catch {}
+};
+
+/* menu HP, menu aktif, tombol ke atas */
+const rail = $("#rail"), menuBtn = $("#menuBtn");
+const bukaMenu = (b) => { rail.classList.toggle("buka", b); menuBtn.setAttribute("aria-expanded", b); };
+menuBtn.onclick = () => bukaMenu(!rail.classList.contains("buka"));
+document.addEventListener("click", (e) => { if (!e.target.closest("#menuBtn") && (!e.target.closest("#rail") || e.target.closest("#rail a"))) bukaMenu(false); });
+const sorotMenu = () => {
+  let id = "beranda";
+  $$("main section").forEach((s) => { if (s.getBoundingClientRect().top < innerHeight * 0.35) id = s.id; });
+  if (innerHeight + scrollY >= document.body.scrollHeight - 4) id = "unduhan";
+  $$("#rail a").forEach((a) => a.classList.toggle("aktif", a.hash === "#" + id));
+  $("#naik").hidden = scrollY < 600;
+};
+addEventListener("scroll", sorotMenu, { passive: true }); sorotMenu();
+
+/* source code */
+const pre = $("#pre");
+let sumber = $("#sumber").textContent;
+const KW = new Set("program uses const type var begin end procedure function record array of if then else for to do while repeat until case string integer int64 byte boolean char textfile and or not div mod try except forward exit true false".split(" "));
+const aman = (s) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;");
+const warnai = (baris) => baris.replace(/(\{[^}]*\}|\/\/.*$)|('(?:[^']|'')*')|\b(\d+)\b|\b([A-Za-z_]\w*)\b|([&<])/g,
+  (m, c, s, n, w) => c ? `<span class="c">${aman(c)}</span>` : s ? `<span class="s">${aman(s)}</span>` : n ? `<span class="n">${n}</span>` :
+    w ? (KW.has(w.toLowerCase()) ? `<span class="k">${w}</span>` : w) : aman(m));
+const lompat = (i) => {
+  const el = pre.children[i];
+  pre.scrollTo({ top: el.offsetTop - pre.offsetTop - 40, behavior: "smooth" });
+  $$(".sorot", pre).forEach((x) => x.classList.remove("sorot"));
+  el.classList.add("sorot");
+};
+let fungsi = [];
+const tampilKode = () => {
+  const baris = sumber.replace(/\r/g, "").replace(/\n$/, "").split("\n");
+  pre.innerHTML = baris.map((b) => `<span class="br">${warnai(b)}</span>`).join("");
+  $("#jmlBaris").textContent = baris.length;
+  const lihat = new Set(); fungsi = [];
+  baris.forEach((b, i) => {
+    const m = b.match(/^(procedure|function)\s+(\w+)/i);
+    if (!m) return;
+    if (/forward;/i.test(b + (baris[i + 1] || ""))) return;
+    if (lihat.has(m[2])) return;
+    lihat.add(m[2]); fungsi.push({ nama: m[2], baris: i });
+  });
+  $("#daftar").replaceChildren(...fungsi.map((f) => buat("button", { textContent: f.nama, onclick: () => lompat(f.baris) })));
+};
+tampilKode();
+fetch("kasir.pas").then((r) => (r.ok ? r.text() : Promise.reject())).then((t) => { sumber = t; tampilKode(); }).catch(() => {});
+$("#salin").onclick = async (e) => {
+  try { await navigator.clipboard.writeText(sumber); e.target.textContent = "Kode tersalin"; }
+  catch { e.target.textContent = "Gagal menyalin, pakai tombol unduh"; }
+};
+$$("[data-pas]").forEach((a) => (a.onclick = (e) => { e.preventDefault(); unduh("kasir.pas", sumber); }));
+
+/* flowchart */
+$$(".tabs button").forEach((t) => (t.onclick = () => {
+  $$(".tabs button").forEach((x) => x.setAttribute("aria-selected", x === t));
+  $$(".panel").forEach((p) => (p.hidden = p.id !== t.dataset.tab));
+}));
+const simpanFlow = (id, nama) => {
+  const svg = $(`#${id} svg`).cloneNode(true);
+  const vb = svg.getAttribute("viewBox").split(" ");
+  svg.setAttribute("width", vb[2]); svg.setAttribute("height", vb[3]);
+  svg.insertAdjacentHTML("afterbegin", `<style>text{font-family:Arial,sans-serif}.box,.io{fill:#fff;stroke:#141a33;stroke-width:1.5}.dec{fill:#ffd33d;stroke:#141a33;stroke-width:1.5}.term{fill:#2342b8}.t{fill:#141a33;font-size:13px;text-anchor:middle}.tw{fill:#fff;font-size:14px;font-weight:700;text-anchor:middle}.ln{fill:none;stroke:#565d78;stroke-width:1.5}.ah{fill:#565d78}.lb{fill:#565d78;font-size:12px;text-anchor:middle}</style><rect width="100%" height="100%" fill="#fff"/>`);
+  unduh(nama, new XMLSerializer().serializeToString(svg), "image/svg+xml");
+};
+const FLOW = { f1: "flowchart-menu.svg", f2: "flowchart-transaksi.svg", f3: "flowchart-pembayaran.svg" };
+$("#unduhFlow").onclick = () => { const id = $(".panel:not([hidden])").id; simpanFlow(id, FLOW[id]); };
+$("#semuaFlow").onclick = () => Object.entries(FLOW).forEach(([id, n], i) => setTimeout(() => simpanFlow(id, n), i * 400));
+$("#unduhPseudo").onclick = () => unduh("pseudocode-tuni-shop.txt", $("#pseudo").textContent);
+$$("[data-klik]").forEach((b) => (b.onclick = () => $("#" + b.dataset.klik).click()));
+
+/* screenshot */
+const zoom = $("#zoom");
+$("#galeri").replaceChildren(...DATA.screenshot.map(([file, ket]) => {
+  const src = "assets/screenshot/" + file;
+  const img = buat("img", { src, alt: ket, loading: "lazy" });
+  const tbl = buat("button", { type: "button", onclick: () => { $("img", zoom).src = src; $("img", zoom).alt = ket; $("span", zoom).textContent = ket; zoom.showModal(); } }, img);
+  img.onerror = () => tbl.replaceWith(buat("div", { className: "slot" }, "Taruh gambar di " + src));
+  return buat("figure", {}, tbl, buat("figcaption", { textContent: ket }));
+}));
+zoom.onclick = (e) => { if (e.target === zoom || e.target.closest("button")) zoom.close(); };
+
+/* laporan, video, unduhan */
+ada("assets/laporan.pdf").then((y) => {
+  if (!y) return;
+  $("#isiLaporan").replaceChildren(
+    buat("iframe", { src: "assets/laporan.pdf", className: "pdf", title: "Laporan project", loading: "lazy" }),
+    buat("div", { className: "aksi" }, buat("a", { className: "btn", href: "assets/laporan.pdf", download: "", textContent: "Unduh laporan" }),
+      buat("a", { className: "btn garis", href: "assets/laporan.pdf", target: "_blank", textContent: "Buka di tab baru" })));
+});
+if (DATA.youtube) {
+  const id = (DATA.youtube.match(/(?:v=|youtu\.be\/|embed\/|shorts\/)([\w-]{11})/) || [, DATA.youtube])[1];
+  $("#isiVideo").replaceChildren(buat("iframe", { src: "https://www.youtube-nocookie.com/embed/" + id, className: "video", title: "Video presentasi", allowFullscreen: true, loading: "lazy" }));
+} else ada("assets/video-presentasi.mp4").then((y) => {
+  if (y) $("#isiVideo").replaceChildren(buat("video", { src: "assets/video-presentasi.mp4", className: "video", controls: true, preload: "metadata" }));
+});
+$$("[data-file]").forEach((li) => ada(li.dataset.file).then((y) => {
+  if (!y) return;
+  $("small", li).textContent = li.dataset.file;
+  li.append(buat("a", { className: "btn", href: li.dataset.file, download: "", textContent: "Unduh" }));
+}));
+
+/* pengujian: [kelompok, skenario, input, hasil] */
+const UJI = [
+  ["Menu", "Menampilkan katalog", "2", "10 produk (P001 sampai P010) beserta harga dan stok"],
+  ["Menu", "Cari produk yang ada", "3, teh", "P006 Teh Botol, harga 5.000, stok 200"],
+  ["Menu", "Cari produk yang tidak ada", "3, xyz", "Produk tidak ditemukan."],
+  ["Menu", "Pilihan menu salah", "9", "Menu tidak tersedia."],
+  ["Validasi", "Bayar saat keranjang kosong", "1, BAYAR", "Keranjang masih kosong."],
+  ["Validasi", "Kode produk salah", "1, P999", "Kode tidak ditemukan."],
+  ["Validasi", "Jumlah melebihi stok", "1, P010, 41", "Stok tidak cukup. Stok: 40"],
+  ["Validasi", "Jumlah bukan angka", "1, P001, abc", "Input harus berupa angka."],
+  ["Validasi", "Jumlah nol", "1, P001, 0", "Jumlah harus 1 sampai 100000."],
+  ["Diskon", "Subtotal Rp 45.000", "P003 × 9, BAYAR", "Diskon 0%"],
+  ["Diskon", "Subtotal Rp 50.000", "P003 × 10, BAYAR", "Diskon 5% (Rp 2.500)"],
+  ["Diskon", "Subtotal Rp 100.000", "P003 × 20, BAYAR", "Diskon 10% (Rp 10.000)"],
+  ["Pembayaran", "Transaksi lengkap", "P001 × 10, P008 × 2, BAYAR, 100000", "Subtotal 71.000, diskon 3.550, total 67.450, kembalian 32.550"],
+  ["Pembayaran", "Uang kurang", "total 67.450, uang 50000", "Kurang Rp 17.450"],
+  ["Pembayaran", "Uang minus", "-5000", "Tidak boleh minus."],
+  ["Pembayaran", "Uang pas", "P001 × 1, BAYAR, 3500", "Invoice berstatus LUNAS, kembalian 0"],
+  ["Pembayaran", "Batal saat membayar", "BAYAR, 0", "Kembali ke transaksi, isi keranjang tetap"],
+  ["Keranjang", "Ubah jumlah", "UBAH, P001, 3", "Keranjang diperbarui."],
+  ["Keranjang", "Ubah jumlah menjadi 0", "UBAH, P001, 0", "Produk hilang dari keranjang"],
+  ["Keranjang", "Ubah produk yang belum dibeli", "UBAH, P002", "Produk belum ada di keranjang."],
+  ["Keranjang", "Hapus produk", "HAPUS, P001", "Produk dihapus."],
+  ["Keranjang", "Batalkan transaksi", "BATAL", "Transaksi dibatalkan."],
+  ["Data", "Laporan setelah transaksi lengkap", "4", "Pendapatan Rp 67.450, 1 transaksi, 12 item, diskon Rp 3.550"],
+  ["Data", "Program dibuka ulang", "5, jalankan lagi", "Pendapatan dan nomor transaksi berikutnya tetap tersimpan"]
+];
+$("#jmlUji").textContent = UJI.length;
+$("#uji").replaceChildren(...UJI.map(([k, s, i, h], n) => {
+  const tr = buat("tr", {}, buat("td", { textContent: n + 1 }), buat("td", { textContent: s }), buat("td", {}, buat("code", { textContent: i })), buat("td", { textContent: h }), buat("td", { className: "ok", textContent: "✓ Sesuai" }));
+  tr.dataset.k = k; return tr;
+}));
+const saring = (k) => {
+  $$("#saring button").forEach((b) => b.setAttribute("aria-pressed", b.textContent === k));
+  $$("#uji tr").forEach((tr) => (tr.hidden = k !== "Semua" && tr.dataset.k !== k));
+};
+$("#saring").replaceChildren(...["Semua", ...new Set(UJI.map((u) => u[0]))].map((k) => buat("button", { type: "button", textContent: k, onclick: () => saring(k) })));
+saring("Semua");
+
+/* demo */
+const status = $("#status"), layar = $("#layar");
+const setStatus = (kelas, teks) => { status.className = "status " + kelas; $("span", status).textContent = teks; };
+let bingkai = null, pantau = 0, demoAda = false;
+Promise.all(["demo.html", "vmlinuz", "initrd.gz"].map(ada)).then((r) => {
+  demoAda = r.every(Boolean);
+  if (demoAda) return setStatus("siap", "Demo tersedia");
+  setStatus("mati", "Demo belum tersedia di sini");
+  $("#jalankan").disabled = true;
+  $("#ketMulai").textContent = "Demo aktif setelah project di-deploy ke GitHub Pages lewat GitHub Actions.";
+});
+const jalan = () => {
+  try { return bingkai.contentDocument.getElementById("s").textContent === "Kasir jalan."; } catch { return false; }
+};
+$("#jalankan").onclick = () => {
+  bingkai = buat("iframe", { src: "demo.html", title: "Demo program kasir" });
+  layar.replaceChildren(bingkai);
+  setStatus("muat", "Sedang menyalakan");
+  clearInterval(pantau);
+  pantau = setInterval(() => { if (jalan()) { setStatus("siap", "Program berjalan"); clearInterval(pantau); } }, 1000);
+};
+const LANGKAH = [["1", "Buka menu transaksi"], ["P001", "Pilih Indomie Goreng"], ["10", "Jumlah 10"], ["", "Lanjut"], ["P008", "Pilih Minyak Goreng"], ["2", "Jumlah 2"], ["", "Lanjut, cek diskon 5%"], ["BAYAR", "Masuk pembayaran"], ["100000", "Uang tunai, kembalian 32.550"], ["", "Lanjut ke menu utama"], ["4", "Lihat laporan"]];
+let ke = 0;
+const pesan = (t) => ($("#pesanDemo").textContent = t);
+const tandai = () => {
+  $$("#langkah li").forEach((li, i) => { li.classList.toggle("berikut", i === ke); li.classList.toggle("sudah", i < ke); });
+  $("#berikut").textContent = ke < LANGKAH.length ? `Kirim langkah ${ke + 1}` : "Skenario selesai";
+  $("#berikut").disabled = ke >= LANGKAH.length;
+};
+const kirim = (i) => {
+  if (!bingkai || !jalan()) return pesan("Jalankan program dan tunggu sampai selesai loading dulu.");
+  const d = bingkai.contentDocument, buka = d.getElementById("buka");
+  if (buka && !buka.hidden) buka.click();
+  d.getElementById("i").value = LANGKAH[i][0];
+  d.getElementById("f").requestSubmit();
+  ke = i + 1; tandai(); pesan("");
+};
+$("#langkah").replaceChildren(...LANGKAH.map(([c, k], i) => buat("li", {}, buat("button", { type: "button", onclick: () => kirim(i) }, buat("kbd", { textContent: c || "Enter" }), buat("span", { textContent: k })))));
+$("#berikut").onclick = () => kirim(ke);
+$("#ulang").onclick = () => { ke = 0; tandai(); pesan(""); };
+$("#reset").onclick = () => {
+  if (!confirm("Hapus data penjualan dan stok yang tersimpan di browser ini?")) return;
+  if (bingkai) { bingkai.remove(); bingkai = null; }
+  clearInterval(pantau);
+  try { localStorage.removeItem("tuni-data"); } catch {}
+  ke = 0; tandai();
+  if (demoAda) $("#jalankan").click();
+  pesan("Data toko sudah direset.");
+};
+tandai();
+
+/* pencarian */
+const q = $("#q"), hasil = $("#hasil");
+let pilih = 0;
+const indeks = () => {
+  const d = [];
+  $$("main section").forEach((s) => {
+    const nama = s.id === "beranda" ? "Beranda" : $("h2", s).textContent;
+    d.push({ judul: nama, di: "Menu", teks: nama, el: s });
+    $$("h3, p, li, tbody tr", s).forEach((e) => {
+      if (e.closest(".panel, #isiLaporan, #isiVideo, .alur") && e.tagName !== "LI") return;
+      d.push({ judul: e.textContent.trim().replace(/\s+/g, " ").slice(0, 70), di: nama, teks: e.textContent, el: e });
+    });
+  });
+  fungsi.forEach((f) => d.push({ judul: f.nama, di: "Source code", teks: f.nama, el: $("#source"), aksi: () => lompat(f.baris) }));
+  return d;
+};
+const buka = (x) => {
+  hasil.hidden = true; q.blur();
+  const tr = x.el.closest("tr"); if (tr) saring("Semua");
+  x.el.scrollIntoView({ block: x.el.tagName === "SECTION" ? "start" : "center" });
+  if (x.aksi) x.aksi();
+  if (x.el.tagName !== "SECTION") { x.el.classList.remove("kilat"); void x.el.offsetWidth; x.el.classList.add("kilat"); }
+};
+let temuan = [];
+q.oninput = () => {
+  const k = q.value.trim().toLowerCase(); pilih = 0;
+  if (k.length < 2) return (hasil.hidden = true);
+  temuan = indeks().filter((x) => x.teks.toLowerCase().includes(k)).slice(0, 8);
+  hasil.hidden = false;
+  if (!temuan.length) return hasil.replaceChildren(buat("li", {}, buat("button", { type: "button", textContent: "Tidak ada hasil. Coba kata lain, misalnya diskon." })));
+  hasil.replaceChildren(...temuan.map((x, i) => buat("li", {}, buat("button", { type: "button", className: i ? "" : "pilih", onclick: () => buka(x) }, x.judul, buat("small", { textContent: x.di })))));
+};
+q.onkeydown = (e) => {
+  if (e.key === "Escape") return (hasil.hidden = true);
+  if (!temuan.length || hasil.hidden) return;
+  if (e.key === "Enter") return buka(temuan[pilih]);
+  if (e.key !== "ArrowDown" && e.key !== "ArrowUp") return;
+  e.preventDefault();
+  pilih = (pilih + (e.key === "ArrowDown" ? 1 : temuan.length - 1)) % temuan.length;
+  $$("button", hasil).forEach((b, i) => b.classList.toggle("pilih", i === pilih));
+};
+document.addEventListener("click", (e) => { if (!e.target.closest(".cari")) hasil.hidden = true; });
+</script>
+</body>
+</html>

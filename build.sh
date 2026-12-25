@@ -30,4 +30,6 @@ X=https://cdn.jsdelivr.net/npm/@xterm/xterm@5.5.0
 get $V/libv86.js; get $V/v86.wasm
 get $B/seabios.bin; get $B/vgabios.bin
 get $X/lib/xterm.js; get $X/css/xterm.css
-cp index.html site/
+cp index.html demo.html kasir.pas site/
+# laporan, video, dan screenshot
+if [ -d assets ]; then cp -r assets site/; fi
